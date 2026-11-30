@@ -2,11 +2,11 @@ databus-account: knowledge-graph-catalog
 id: opencitations-index
 title: OpenCitations Index
 abstract: 'OpenCitations Index is an open RDF knowledge graph representing citation
-  relationships between scholarly publications. Official downloads: [https://download.opencitations.net/](https://download.opencitations.net/)'
+  relationships between scholarly publications. Official downloads: https://download.opencitations.net/'
 description: 'OpenCitations Index is an open RDF knowledge graph representing citation
-  relationships between scholarly publications. Official downloads: [https://download.opencitations.net/](https://download.opencitations.net/)'
-moss-publish: false
-databus-publish: false
+  relationships between scholarly publications. Official downloads: https://download.opencitations.net/'
+moss-publish: true
+databus-publish: true
 license: https://creativecommons.org/publicdomain/zero/1.0/
 homepage: https://opencitations.net/index
 domains:
@@ -36,9 +36,9 @@ artifacts:
     - file: https://api.figshare.com/v2/articles/24369136/versions/8/download
       format: nt
       compression: zip
-      status: error
-      sha256: deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef00000001
-      size: 88000000000
+      status: active
+      sha256: f9ad24eeba1c66d4786f80b6305fecf255d42471f699bef94482057ba1b9b151
+      size: 93657369807
 - artifact: citation-sources
   title: OpenCitations Index Citation Sources
   abstract: RDF information about the sources of citation relationships.
@@ -55,6 +55,6 @@ artifacts:
     - file: https://api.figshare.com/v2/articles/24427051/versions/7/download
       format: nt
       compression: zip
-      status: error
-      sha256: deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef00000002
-      size: 29000000000
+      status: active
+      sha256: 9e91fc1c1a052b9dba7943410652354ac4503b09bc5968466ec80e1ee65ffb02
+      size: 36875306873
