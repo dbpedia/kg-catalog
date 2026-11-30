@@ -13,7 +13,6 @@ DISCOVERY_TIMEOUT="${DISCOVERY_TIMEOUT:-45}"
 MAX_KGS="${MAX_KGS:-0}"                  # 0 = all
 PARALLEL_DOWNLOADS="${PARALLEL_DOWNLOADS:-3}"
 GROUPS_FILE="${GROUPS_FILE:-}"
-USER_AGENT="${USER_AGENT:-DBpedia-Databus-Python-Client/1.0.0 (https://github.com/dbpedia/databus-python-client)}"
 
 for name in MAX_SECONDS DISCOVERY_TIMEOUT MAX_KGS PARALLEL_DOWNLOADS; do
   if ! [[ "${!name}" =~ ^[0-9]+$ ]]; then
@@ -45,10 +44,9 @@ if [ ! -x "$VENV_DIR/bin/python" ] || ! "$VENV_DIR/bin/python" -c \
   echo 'Creating isolated Python 3.11 environment...'
   "$UV_BIN" venv --python 3.11 --managed-python --allow-existing "$VENV_DIR"
 fi
-if [ ! -x "$VENV_DIR/bin/databusclient" ]; then
-  echo 'Installing Databus Python Client 1.0.0...'
-  "$UV_BIN" pip install --python "$VENV_DIR/bin/python" 'databusclient==1.0.0'
-fi
+echo 'Installing or upgrading Databus Python Client...'
+"$UV_BIN" pip install --upgrade-package databusclient --python "$VENV_DIR/bin/python" databusclient
+CLIENT_VERSION="$("$VENV_DIR/bin/python" -c 'from importlib.metadata import version; print(version("databusclient"))')"
 
 if [ -e "$VAULT_TOKEN_FILE" ]; then
   if [ ! -f "$VAULT_TOKEN_FILE" ] || [ ! -r "$VAULT_TOKEN_FILE" ] || [ ! -s "$VAULT_TOKEN_FILE" ]; then
@@ -61,39 +59,12 @@ fi
 mkdir -p "$OUTPUT_DIR/downloads" "$OUTPUT_DIR/reports"
 OUTPUT_DIR="$(cd "$OUTPUT_DIR" && pwd -P)"
 
-# The client uses requests for downloads but does not expose a --user-agent CLI
-# option. sitecustomize is imported automatically by each Python process and
-# sets the User-Agent on its requests.Session requests (including HEAD and GET).
-HOOK_DIR="$SCRIPT_DIR/.kg-catalog-tools/python-hooks"
-mkdir -p "$HOOK_DIR"
-cat > "$HOOK_DIR/sitecustomize.py" <<'PYHOOK'
-import os
-
-agent = os.environ.get("KG_DATABUS_USER_AGENT", "")
-if agent:
-    try:
-        import requests
-        original_request = requests.sessions.Session.request
-
-        def request_with_user_agent(self, method, url, **kwargs):
-            headers = dict(kwargs.get("headers") or {})
-            headers["User-Agent"] = agent
-            kwargs["headers"] = headers
-            return original_request(self, method, url, **kwargs)
-
-        requests.sessions.Session.request = request_with_user_agent
-    except ImportError:
-        pass
-PYHOOK
-
 export OUTPUT_DIR MAX_SECONDS DISCOVERY_TIMEOUT MAX_KGS PARALLEL_DOWNLOADS GROUPS_FILE VAULT_TOKEN_FILE
 export CLIENT_BIN="$VENV_DIR/bin/databusclient"
-export KG_DATABUS_USER_AGENT="$USER_AGENT"
-export PYTHONPATH="$HOOK_DIR${PYTHONPATH:+:$PYTHONPATH}"
 
 echo "Python: $($VENV_DIR/bin/python --version)"
 echo "Databus client: $CLIENT_BIN"
-echo "User-Agent: $USER_AGENT"
+echo "Databus client version: $CLIENT_VERSION"
 echo "Timeout per KG: ${MAX_SECONDS}s (0 = unlimited)"
 echo "Parallel downloads: $PARALLEL_DOWNLOADS"
 echo "Output: $OUTPUT_DIR"
@@ -123,7 +94,6 @@ max_kgs = int(os.environ["MAX_KGS"])
 parallel = int(os.environ["PARALLEL_DOWNLOADS"])
 groups_file = os.environ["GROUPS_FILE"]
 vault_file = Path(os.environ["VAULT_TOKEN_FILE"])
-agent = os.environ["KG_DATABUS_USER_AGENT"]
 runid = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 report = out / "reports" / f"{runid}.csv"
 stop = threading.Event()
@@ -175,7 +145,6 @@ ORDER BY ?group"""
         req = request.Request(endpoint, data=body, headers={
             "Accept": "application/sparql-results+json",
             "Content-Type": "application/x-www-form-urlencoded",
-            "User-Agent": agent,
         })
         say("Discovering KG groups through Databus SPARQL...")
         with request.urlopen(req, timeout=discovery_timeout) as response:
