@@ -13,8 +13,8 @@ homepage: https://www.dnb.de/EN/Professionell/Metadatendienste/Datenbezug/LDS/ld
 domains:
 - Cross-domain
 license: https://creativecommons.org/publicdomain/zero/1.0/deed.de
-databus-publish: true
-moss-publish: true
+databus-publish: false
+moss-publish: false
 keywords:
 - Cross-domain
 sparql:
@@ -47,13 +47,13 @@ artifacts:
       format: ntriples
       compression: gz
       sha256: e773583749c425a815e923a4c4a4dcbe26e33c607a4111d8efb56992b42f9a75
-      status: inactive
+      status: error
       size: 2591266134
     - file: https://data.dnb.de/opendata/authorities-gnd_lds_20260217.rdf.gz
       format: rdf
       compression: gz
       sha256: ff9654434d5e2fdf21dece9c25fa6f9540140f6ac3ca6dfc182b19874df9a8e9
-      status: inactive
+      status: error
       size: 1895558072
   - version: 2026-10-13
     title: authorities-gnd_lds
@@ -66,8 +66,10 @@ artifacts:
       compression: gz
       sha256: baf886e94837c18139bef7783986a2581eff3c5d2436dd2810f6b62825326ab6
       status: active
+      size: 2715653650
     - file: https://data.dnb.de/opendata/authorities-gnd_lds_20261013.rdf.gz
       format: rdf
       compression: gz
       sha256: 1253cda26f5f18d9d716f962fdfb69659056841cf920ab77f89ead8076b6c265
       status: active
+      size: 1965317541
