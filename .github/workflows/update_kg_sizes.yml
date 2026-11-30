@@ -5,12 +5,22 @@ on:
     # Run every hour at 26 minutes past the hour
     - cron: "26 * * * *"
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Report sizes without writing to MOSS
+        type: boolean
+        default: false
 
   workflow_run:
     workflows:
       - "Check URLs & Publish Knowledge Graphs"
     types:
       - completed
+
+# Both workflows replace complete MOSS entries.
+concurrency:
+  group: kg-catalog-moss-writers
+  queue: max
 
 jobs:
   update-kg-metadata:
@@ -42,11 +52,19 @@ jobs:
           pip install requests rdflib
 
       # 4. Update KG sizes
-      - name: Update KG sizes in MOSS
+      - name: Compute registered data volume
+        id: sizes
+        env:
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         run: |
-          python scripts/update_kg_sizes.py
+          if [[ "$DRY_RUN" == "true" ]]; then
+            python scripts/update_kg_sizes.py --dry-run
+          else
+            python scripts/update_kg_sizes.py
+          fi
 
       # 5. Update KG update frequency
       - name: Update KG update frequency in MOSS
+        if: ${{ !cancelled() && steps.sizes.outcome != 'skipped' && !inputs.dry_run }}
         run: |
           python scripts/update_kg_update_frequency.py

@@ -1,212 +1,134 @@
-import os
+"""Merge the YAML-owned KG metadata into its existing MOSS entry."""
+import re
 import sys
+from pathlib import Path
+from urllib.parse import urlsplit
+
 import yaml
-import requests
+from rdflib import BNode, Graph, Literal, Namespace, URIRef
+from rdflib.compare import isomorphic
+from rdflib.namespace import DCTERMS, FOAF, RDF, VOID
 
-API_URL = "https://moss.dev.dbpedia.link/api/v1/save-entry"
+from moss_entry import read_entry, save_entry
 
-yaml_file = sys.argv[1]
+SCHEMA = Namespace("https://schema.org/")
+GROUP = URIRef("https://dataid.dbpedia.org/databus#Group")
+YAML_PROPERTIES = (FOAF.homepage, DCTERMS.subject, SCHEMA.keywords,
+                   VOID.sparqlEndpoint)
 
-# -----------------------
-# Load YAML
-# -----------------------
 
-try:
-    with open(yaml_file, "r") as f:
-        data = yaml.safe_load(f)
-except yaml.YAMLError as e:
-    print(f"❌ YAML format error: {e}")
-    sys.exit(1)
+PERSON_TERMS = {FOAF.name: Literal, FOAF.mbox: URIRef, FOAF.account: BNode}
+ACCOUNT_TERMS = {FOAF.accountName: Literal, FOAF.accountServiceHomepage: URIRef}
 
-if not data:
-    print(f"No data loaded from {yaml_file}")
-    sys.exit(1)
 
-# -----------------------
-# Publish flag
-# -----------------------
+def iri(value):
+    parsed = urlsplit(value)
+    if parsed.scheme in ("http", "https") and not parsed.hostname:
+        raise ValueError("Expected an HTTP(S) IRI with a host")
+    if not parsed.scheme or re.search(r'[\s\x00-\x1f<>"{}|^\x60\\]', value):
+        raise ValueError("Expected an absolute IRI without whitespace or Turtle delimiters")
+    return URIRef(value)
 
-if not data.get("moss-publish", False):
-    print(f"Skipping {yaml_file}: moss-publish is false")
-    sys.exit(0)
 
-# -----------------------
-# API Key
-# -----------------------
+def yaml_graph(subject, data):
+    graph = Graph()
+    graph.add((subject, RDF.type, GROUP))
+    if data.get("homepage"):
+        graph.add((subject, FOAF.homepage, iri(data["homepage"])))
+    for field, predicate in (("domains", DCTERMS.subject), ("keywords", SCHEMA.keywords)):
+        for value in data.get(field) or []:
+            graph.add((subject, predicate, Literal(str(value))))
+    endpoints = data.get("sparql") or []
+    if endpoints and endpoints[0].get("url"):
+        graph.add((subject, VOID.sparqlEndpoint, iri(endpoints[0]["url"])))
+    for maintainer in data.get("maintainers") or []:
+        person = BNode()
+        graph.add((subject, SCHEMA.maintainer, person))
+        graph.add((person, RDF.type, FOAF.Person))
+        if maintainer.get("name"):
+            graph.add((person, FOAF.name, Literal(str(maintainer["name"]))))
+        if maintainer.get("contact"):
+            graph.add((person, FOAF.mbox, iri("mailto:" + maintainer["contact"])))
+        if maintainer.get("github"):
+            account = BNode()
+            graph.add((person, FOAF.account, account))
+            graph.add((account, RDF.type, FOAF.OnlineAccount))
+            graph.add((account, FOAF.accountName, Literal(str(maintainer["github"]))))
+            graph.add((account, FOAF.accountServiceHomepage, URIRef("https://github.com/")))
+    return graph
 
-API_KEY = os.environ.get("MOSS_KG_CATALOG")
 
-if not API_KEY:
-    print("❌ Environment variable MOSS_KG_CATALOG is not set")
-    sys.exit(1)
+def private_node(graph, node, parent, edge, node_type, properties):
+    """Only reclaim private blank nodes with the recognized outgoing shape."""
+    return (isinstance(node, BNode)
+            and set(graph.subject_predicates(node)) == {(parent, edge)}
+            and set(graph.objects(node, RDF.type)) == {node_type}
+            and all(predicate in properties and isinstance(value, properties[predicate])
+                    for predicate, value in graph.predicate_objects(node) if predicate != RDF.type))
 
-# -----------------------
-# Required metadata
-# -----------------------
 
-databus_account = data.get("databus-account")
-dataset_id = data.get("id")
+def maintainer_fields(graph, subject, person):
+    """Project only the YAML fields, so unchanged annotated people keep their identity."""
+    fields = Graph()
+    fields.add((subject, SCHEMA.maintainer, person))
+    nodes = [(person, FOAF.Person, PERSON_TERMS)]
+    nodes.extend((account, FOAF.OnlineAccount, ACCOUNT_TERMS)
+                 for account in graph.objects(person, FOAF.account))
+    for node, node_type, predicates in nodes:
+        if (node, RDF.type, node_type) in graph:
+            fields.add((node, RDF.type, node_type))
+        for predicate in predicates:
+            for triple in graph.triples((node, predicate, None)):
+                fields.add(triple)
+    return fields
 
-if not databus_account:
-    raise ValueError("Missing databus-account")
 
-if not dataset_id:
-    raise ValueError("Missing id")
+def merged_graph(existing, subject, data):
+    desired = yaml_graph(subject, data)
+    pending = [maintainer_fields(desired, subject, person)
+               for person in desired.objects(subject, SCHEMA.maintainer)]
+    result = existing + Graph()
+    for person in existing.objects(subject, SCHEMA.maintainer):
+        fields = maintainer_fields(existing, subject, person)
+        match = next((candidate for candidate in pending if isomorphic(fields, candidate)), None)
+        if match is not None:
+            pending.remove(match)
+            desired -= match
+            continue
+        result.remove((subject, SCHEMA.maintainer, person))
+        if not private_node(existing, person, subject, SCHEMA.maintainer, FOAF.Person,
+                            PERSON_TERMS):
+            continue
+        for account in existing.objects(person, FOAF.account):
+            if private_node(existing, account, person, FOAF.account, FOAF.OnlineAccount,
+                            ACCOUNT_TERMS):
+                result.remove((account, None, None))
+        result.remove((person, None, None))
+    for predicate in YAML_PROPERTIES:
+        result.remove((subject, predicate, None))
+    result += desired
+    return result
 
-resource = f"https://databus.dbpedia.org/{databus_account}/{dataset_id}"
 
-# -----------------------
-# Optional metadata
-# -----------------------
-
-homepage = data.get("homepage")
-domains = data.get("domains", [])
-keywords = data.get("keywords", [])
-sparql = data.get("sparql", [])
-maintainers = data.get("maintainers", [])
-last_version_size = data.get("last-version-size")
-
-# -----------------------
-# Check if anything exists
-# -----------------------
-
-if not any([
-    homepage,
-    domains,
-    keywords,
-    sparql,
-    maintainers,
-    last_version_size is not None,
-]):
-    print(f"⚠️ No publishable metadata for {yaml_file}")
-
+def publish(path):
+    with path.open(encoding="utf-8") as source:
+        data = yaml.safe_load(source)
+    if not data.get("moss-publish"):
+        print(f"Skipping {path}: moss-publish is false")
+        return
+    parts = [data[key] for key in ("databus-account", "id")]
+    if any(not part or part in (".", "..") or re.search(r"[/#?]", part) for part in parts):
+        raise ValueError("Expected a Databus account and KG identifier")
+    resource = str(iri("https://databus.dbpedia.org/" + "/".join(parts)))
+    existing = read_entry(resource, "kg-metadata", allow_missing=True)
+    updated = merged_graph(existing, URIRef(resource), data)
+    if not isomorphic(existing, updated):
+        save_entry(resource, "kg-metadata", updated)
     data["moss-publish"] = False
-    with open(yaml_file, "w") as f:
-        yaml.dump(data, f, sort_keys=False)
+    with path.open("w", encoding="utf-8") as target:
+        yaml.safe_dump(data, target, sort_keys=False, allow_unicode=True)
+    print(f"Published metadata for {resource}")
 
-    sys.exit(0)
 
-# -----------------------
-# Build Turtle dynamically
-# -----------------------
-
-triples = []
-
-triples.append(f"<{resource}> a databus:Group ;")
-
-# homepage
-if homepage:
-    triples.append(f"    foaf:homepage <{homepage}> ;")
-
-# domains -> dcterms:subject
-if domains:
-    domain_values = ",\n        ".join(f'"{d}"' for d in domains)
-    triples.append(f"    dcterms:subject {domain_values} ;")
-
-# keywords -> schema:keywords
-if keywords:
-    keyword_values = ",\n        ".join(f'"{k}"' for k in keywords)
-    triples.append(f"    schema:keywords {keyword_values} ;")
-
-# SPARQL endpoint
-if sparql:
-    endpoint = sparql[0].get("url")
-    if endpoint:
-        triples.append(f"    void:sparqlEndpoint <{endpoint}> ;")
-
-# Dataset size
-if last_version_size is not None:
-    triples.append(f'    dcat:byteSize "{last_version_size}" ;')
-
-# Maintainers
-if maintainers:
-    for m in maintainers:
-        name = m.get("name")
-        email = m.get("contact")
-        github = m.get("github")
-
-        maintainer_block = [
-            "    schema:maintainer [",
-            "        a foaf:Person ;"
-        ]
-
-        if name:
-            maintainer_block.append(f'        foaf:name "{name}" ;')
-
-        if email:
-            maintainer_block.append(f'        foaf:mbox <mailto:{email}> ;')
-
-        if github:
-            maintainer_block.extend([
-                "        foaf:account [",
-                "            a foaf:OnlineAccount ;",
-                f'            foaf:accountName "{github}" ;',
-                "            foaf:accountServiceHomepage <https://github.com/> ;",
-                "        ] ;"
-            ])
-
-        maintainer_block.append("    ] ;")
-
-        triples.extend(maintainer_block)
-
-# Replace final semicolon with a period
-if triples:
-    triples[-1] = triples[-1].rstrip(" ;") + " ."
-
-ttl = "\n".join([
-    "PREFIX schema: <https://schema.org/>",
-    "PREFIX databus: <https://dataid.dbpedia.org/databus#>",
-    "PREFIX void: <http://rdfs.org/ns/void#>",
-    "PREFIX foaf: <http://xmlns.com/foaf/0.1/>",
-    "PREFIX dcterms: <http://purl.org/dc/terms/>",
-    "PREFIX dcat: <http://www.w3.org/ns/dcat#>",
-    "",
-    *triples
-])
-
-print("=== Turtle payload ===")
-print(ttl)
-print("======================")
-
-# -----------------------
-# POST to MOSS
-# -----------------------
-
-headers = {
-    "accept": "application/json",
-    "X-API-KEY": API_KEY,
-    "Content-Type": "text/turtle",
-}
-
-params = {
-    "module": "kg-metadata",
-    "resource": resource,
-}
-
-response = requests.post(
-    API_URL,
-    params=params,
-    headers=headers,
-    data=ttl.encode("utf-8"),
-    timeout=60,
-)
-
-try:
-    response.raise_for_status()
-except requests.HTTPError:
-    print("❌ MOSS API error:")
-    print(response.text)
-    raise
-
-print(f"✅ Published metadata for {resource}")
-
-# -----------------------
-# Reset publish flag
-# -----------------------
-
-data["moss-publish"] = False
-
-with open(yaml_file, "w") as f:
-    yaml.dump(data, f, sort_keys=False)
-
-print(f"💾 Updated {yaml_file} and reset moss-publish to false")
+if __name__ == "__main__":
+    publish(Path(sys.argv[1]))

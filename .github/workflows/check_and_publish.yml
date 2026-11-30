@@ -12,6 +12,11 @@ on:
 permissions:
   contents: write
 
+# Both workflows replace complete MOSS entries.
+concurrency:
+  group: kg-catalog-moss-writers
+  queue: max
+
 jobs:
   check-and-publish:
     runs-on: ubuntu-latest
@@ -39,7 +44,7 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install pyyaml requests
+          pip install pyyaml requests rdflib
 
       # 4️⃣ Validate YAML and check dataset URLs
       - name: Validate YAML & check dataset URLs
