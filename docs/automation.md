@@ -47,7 +47,11 @@ The workflow then commits changed YAML and dispatches `check_and_publish.yml`. I
 
 `update_kg_sizes.yml` runs `scripts/update_kg_sizes.py` and `scripts/update_kg_update_frequency.py` using Databus SPARQL and MOSS APIs. The workflow is triggered hourly, on demand, and after successful completion of the publication workflow.
 
-These scripts update **derived MOSS values**, not necessarily the GitHub source YAML. The `MOSS_KG_CATALOG` secret must be available.
+The size step selects one registered version per artifact from the inventory retrieved at the beginning of the workflow run. Distribution metadata is read in subsequent batches. Changes at Databus during these reads can be reflected in a later run. Databus’s [latest-version example](https://github.com/dbpedia/databus/blob/main/docs/quickstart-examples.md) orders release labels. The catalog compares calendar dates chronologically and numeric release components numerically (including a leading `v`). A single version needs no comparison, including `rolling` or `current`. Mixed schemes, unsupported comparisons, and tied latest versions fail the run.
+
+Each distinct distribution IRI contributes its registered bytes once per KG, including compressed files and separate serializations. Historical versions are excluded. The workflow summary gives each KG’s known bytes and measured/registered distribution counts. A KG with zero distributions has size zero. A nonempty KG with no known sizes has no size triple. The catalog sums known KG sizes, including partial measurements. If every registered distribution lacks size metadata, the catalog size is unknown. One-byte registrations contribute one byte and are flagged for review. These measurements describe registered files and do not establish download availability.
+
+The updater writes `dcat:byteSize` on each group in `kg-metadata`, then on the catalog account in `kg-catalog-metadata`. The catalog entry has no group type. Ordinary MOSS publication preserves the derived group size. Both workflows use the same writer queue. Publishing requires `MOSS_KG_CATALOG`. The optional manual `dry_run` input reports sizes and skips both MOSS writers.
 
 ## 5. Monthly metadata snapshot
 

@@ -40,9 +40,21 @@ A KG can have several artifacts; an artifact can have several versions; a versio
 | `check-new-release` | Optional KG-specific update script name | Script stored beside `metadata.yaml`, executed by daily checker |
 | `databus-publish` | Request a Databus publication pass | Reset to `false` by successful publisher |
 | `moss-publish` | Request a MOSS KG-metadata publication pass | Reset to `false` by successful publisher |
-| `last-version-size` | Optional size field used by MOSS publisher | May also be enriched in MOSS independently |
+| `last-version-size` | Legacy optional size field | The size workflow derives MOSS values from registered distributions |
 
 Other fields can exist in legacy or KG-specific records. This table describes **current practice**, not a fully enforced formal schema. Some existing metadata-only KG entries do not define artifacts. The repository does not currently provide a single schema for validating all YAML metadata on pull requests.
+
+## MOSS entry ownership
+
+| Writer | Owned statements |
+|---|---|
+| YAML publisher | On the group, `rdf:type databus:Group`, `foaf:homepage`, `dcterms:subject` (domains), `schema:keywords`, `void:sparqlEndpoint` (first configured endpoint) and `schema:maintainer`. Other group types are preserved. |
+| Size updater | `dcat:byteSize` on the group in `kg-metadata` and on the account in `kg-catalog-metadata`. |
+| Update-frequency updater | `moss:updatesLast180Days` on the group in `kg-metadata`. |
+
+YAML republication replaces or removes values of its mapped predicates. Group descriptions and abstracts continue through the Databus publisher. Existing MOSS description annotations stay in the entry. Maintainer blank nodes carry the `foaf:Person` type, name, mailbox and optional account. Account blank nodes carry the `foaf:OnlineAccount` type, account name and service homepage.
+
+An unchanged maintainer keeps its RDF node even when it has external annotations. When a maintainer changes or disappears, the publisher removes its old group link. It reclaims blank nodes only when their incoming reference and outgoing properties match the publisher’s private structure. Named, shared or additionally annotated nodes retain their statements. Retained nodes can become disconnected from the group. The catalog has no stable maintainer identifier for transferring external annotations to a replacement person.
 
 ## Artifact, version, and distribution fields
 

@@ -33,6 +33,16 @@ Primary maintenance activities are validating contributions, reviewing PRs, chec
 
 A green GitHub Action does not guarantee that all external KGs are downloadable. Particularly, the daily update driver catches and logs individual KG script failures without necessarily failing the job.
 
+## Checking registered volume
+
+From the repository root, run `python3 -m unittest discover -s tests -v` with requests, rdflib and PyYAML installed. For a live read-only check use `python3 scripts/update_kg_sizes.py --dry-run`. It prints selected version IRIs, individual sizes, the catalog sum, metadata coverage and one-byte review candidates. It requires access to Databus and no MOSS credentials.
+
+Compare the exact byte counts before rounding. Investigate ambiguous release labels, cardinality mismatches and incomplete endpoint responses before retrying. Failed computation prevents all size saves. MOSS saves entries individually: after a publication failure, inspect the failed entry and rerun to reconcile earlier successful saves. The catalog save runs last. A concurrent writer outside the shared GitHub workflow queue can still race a read/modify/save.
+
+The two workflows share a GitHub Actions writer queue. It serializes their whole runs, including the URL checks. GitHub allows up to 100 pending runs with `queue: max` and can cancel further arrivals. External applications and local publishers operate outside this queue. MOSS replaces whole entries and provides no cross-entry transaction in this workflow. An external concurrent edit between read and save can be overwritten.
+
+A successful save requires HTTP 200 and MOSS’s JSON success message with the expected resource/module Turtle storage path. Redirects are rejected. If confirmation is lost or invalid, the service may already have stored the entry. Inspect it and rerun: equivalent graphs or owned values skip a repeat save. The frequency step attempts the remaining groups after an individual failure and reports failure at the end.
+
 ## Routine checks
 
 **After a merged metadata change:**
