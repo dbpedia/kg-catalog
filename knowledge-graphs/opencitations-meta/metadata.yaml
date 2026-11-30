@@ -3,12 +3,12 @@ id: opencitations-meta
 title: OpenCitations Meta
 abstract: 'OpenCitations Meta provides RDF metadata for scholarly publications, authors,
   venues, identifiers and provenance. The September 2026 release (v9.2.1) contains
-  five JSON-LD archives. Official release on Zenodo: [https://zenodo.org/records/23059736](https://zenodo.org/records/23059736)  '
+  five JSON-LD archives. Official release on Zenodo: https://zenodo.org/records/23059736  '
 description: 'OpenCitations Meta provides RDF metadata for scholarly publications,
   authors, venues, identifiers and provenance. The September 2026 release (v9.2.1)
-  contains five JSON-LD archives. Official release on Zenodo: [https://zenodo.org/records/23059736](https://zenodo.org/records/23059736)  '
-moss-publish: false
-databus-publish: false
+  contains five JSON-LD archives. Official release on Zenodo: https://zenodo.org/records/23059736  '
+moss-publish: true
+databus-publish: true
 license: https://creativecommons.org/publicdomain/zero/1.0/
 homepage: https://opencitations.net/meta
 domains:
@@ -36,8 +36,8 @@ artifacts:
       format: jsonld
       compression: 7z
       status: active
-      sha256: deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef00000001
-      size: 13200000000
+      sha256: 9c3791d07034e536562bb06cef21e8ca6eed761cd2e4d75863913fe38e3ad971
+      size: 13167501264
 - artifact: bibliographic-resources
   title: OpenCitations Meta Bibliographic Resources
   abstract: JSON-LD RDF metadata for bibliographic resources (br).
@@ -53,8 +53,8 @@ artifacts:
       format: jsonld
       compression: 7z
       status: active
-      sha256: deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef00000002
-      size: 15400000000
+      sha256: 832ced2b1650db46c30464356f15c6cd4160058044572bbfa2219a96726111e7
+      size: 15396198875
 - artifact: identifiers
   title: OpenCitations Meta Identifiers
   abstract: JSON-LD RDF metadata for identifiers (id).
@@ -70,8 +70,8 @@ artifacts:
       format: jsonld
       compression: 7z
       status: active
-      sha256: deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef00000003
-      size: 6300000000
+      sha256: 65f81da10c609ba8e6284f0b88eada9a6dbb9cdf2116ac00d9b6f3921afbc708
+      size: 6257104343
 - artifact: responsible-agents
   title: OpenCitations Meta Responsible Agents
   abstract: JSON-LD RDF metadata for responsible agents (ra).
@@ -87,8 +87,8 @@ artifacts:
       format: jsonld
       compression: 7z
       status: active
-      sha256: deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef00000004
-      size: 11000000000
+      sha256: 8d8b30c385ea62322105d8e9befcb5cc0da51e98ec426b0c9c9505188993cde3
+      size: 11049282803
 - artifact: resource-embodiments
   title: OpenCitations Meta Resource Embodiments
   abstract: JSON-LD RDF metadata for resource embodiments (re).
@@ -104,5 +104,5 @@ artifacts:
       format: jsonld
       compression: 7z
       status: active
-      sha256: deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef00000005
-      size: 1500000000
+      sha256: 00b7a8049cd0b3cd8049ab9a8bbf2846fe3bceedef02b200869c86bb9dbebb1a
+      size: 1514175984
