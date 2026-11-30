@@ -5,8 +5,8 @@ abstract: 'OpenCitations Index is an open RDF knowledge graph representing citat
   relationships between scholarly publications. Official downloads: https://download.opencitations.net/'
 description: 'OpenCitations Index is an open RDF knowledge graph representing citation
   relationships between scholarly publications. Official downloads: https://download.opencitations.net/'
-moss-publish: true
-databus-publish: true
+moss-publish: false
+databus-publish: false
 license: https://creativecommons.org/publicdomain/zero/1.0/
 homepage: https://opencitations.net/index
 domains:
