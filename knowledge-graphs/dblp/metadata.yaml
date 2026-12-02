@@ -372,5 +372,5 @@ artifacts:
       format: nt
       compression: gz
       size: 5518354774
-      sha256: null
-      status: pending
+      sha256: 5924fcf851ac78e6e2674fe7d49fbccf5f5ff9ebf7f94bb51f53f3f4eaf7a853
+      status: active
