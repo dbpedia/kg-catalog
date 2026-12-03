@@ -62,5 +62,3 @@ artifacts:
       format: nt
       compression: zip
       status: pending
-      sha256: 2bbdd0a99c967a5050614e05e55ff29ad20b47fa0209ef3f3b2b46f3a366daaf
-      size: 97605115
