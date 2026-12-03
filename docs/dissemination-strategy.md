@@ -71,7 +71,7 @@ Priorities should be reviewed periodically based on measured results.
 | Communication type | Frequency | Blog | LinkedIn | X | Slack [#general](https://aksw.slack.com/archives/C02RQPZGJ) | Forum | Internal mailing lists | External mailing lists | KG maintainer updates |
 |---|---|---|---|---|---|---|---|---|---|
 | KG of the Week | Weekly | — | ✓ | ✓ | — | — | — | — | — |
-| Monthly Release | Monthly | ✓ | ✓ | — | ✓ | ✓ | ✓ | — | — |
+| Monthly Release | Monthly | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — | — |
 | Quarterly Update | Quarterly | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — | — |
 | Major Releases / Updates | As needed | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — |
 | KG-specific Update | As needed | — | — | — | — | — | — | — | ✓ |
