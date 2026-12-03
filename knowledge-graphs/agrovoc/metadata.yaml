@@ -51,11 +51,11 @@ artifacts:
   description: Full AGROVOC dump with concepts, SKOS-XL labels and links to other
     vocabularies.
   versions:
-  - version: 2026-12-03
-    title: AGROVOC LOD — 3 December 2026
+  - version: rolling
+    title: AGROVOC LOD (rolling)
     abstract: AGROVOC Linked Open Data dump in N-Triples.
-    description: AGROVOC release of 3 December 2026, as listed in the AGROVOC VoID
-      description.
+    description: Latest AGROVOC release. FAO replaces the file at this URL with each
+      monthly release, so its content changes over time.
     license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://agrovoc.fao.org/latestAgrovoc/agrovoc_lod.nt.zip
