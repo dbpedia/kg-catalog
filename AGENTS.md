@@ -34,8 +34,11 @@ Review field semantics and historical continuity separately. Issue-form validati
 
 - Start from the user’s idea or problem. Inspect relevant code and documentation, then clarify the intended behavior, acceptance criteria, scope, and affected repositories before implementation.
 - Draft a GitHub issue with context, agreed scope, an implementation checklist, and verification steps. Refine it with the user and create it only after agreement. For an existing issue, review and refine its plan with the user before implementation.
+- Break the implementation plan into clear major steps, each with proposed changes and verification steps. Approval of the overall plan authorizes planning and issue creation only; each major implementation step requires separate explicit approval.
+- Before starting each major step, explain the proposed changes and how they will be verified, then wait for the user’s explicit approval. Routine edits, checks, and fixes within an approved step can proceed without additional approval. If scope changes materially, pause and agree on the revised scope with the user.
 - Create a descriptive feature branch in each repository requiring changes. Preserve existing uncommitted work. For changes spanning repositories, cross-link the issues and pull requests and identify dependencies.
 - Keep issue checkboxes current as implementation and verification progress. Mark work complete only when supported by the relevant checks; record failures, blockers, and skipped checks.
+- After completing each major step, update the issue checklist and report what changed, verification results, and any remaining problems. Wait for the user’s explicit approval before starting the next major step.
 - Before pausing, leave a handoff in the issue with completed work, remaining tasks, branch names, verification results, and concrete steps to resume. Include any uncommitted local work.
 - When implementation is ready, run relevant repository checks and prepare linked draft pull requests describing the behavior change, verification results, and remaining limitations.
 - Obtain explicit approval before committing or pushing. Once approved, commit and push the feature branches and open the linked draft pull requests. Never merge, deploy, or publish without explicit approval.
