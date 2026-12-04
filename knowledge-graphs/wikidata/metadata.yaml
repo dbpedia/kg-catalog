@@ -996,3 +996,36 @@ artifacts:
       size: 155473953150
       sha256: abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd
       status: active
+  - version: 2026-11-30
+    title: Wikidata Complete RDF Dump - Beta
+    abstract: Beta complete Wikidata RDF dumps containing all entity information representable
+      in RDF.
+    description: Beta complete Wikidata RDF dumps contain all entity information representable
+      in RDF, including statements, qualifiers, references, labels, descriptions,
+      aliases, and other RDF-representable data.
+    license: https://creativecommons.org/publicdomain/zero/1.0/
+    distributions:
+    - file: https://dumps.wikimedia.org/wikidatawiki/entities/20261130/wikidata-20261130-all-BETA.nt.bz2
+      format: nt
+      compression: bz2
+      size: 197749428518
+      sha256: abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd
+      status: pending
+    - file: https://dumps.wikimedia.org/wikidatawiki/entities/20261130/wikidata-20261130-all-BETA.nt.gz
+      format: nt
+      compression: gz
+      size: 255943785441
+      sha256: abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd
+      status: pending
+    - file: https://dumps.wikimedia.org/wikidatawiki/entities/20261130/wikidata-20261130-all-BETA.ttl.bz2
+      format: ttl
+      compression: bz2
+      size: 126787489741
+      sha256: abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd
+      status: pending
+    - file: https://dumps.wikimedia.org/wikidatawiki/entities/20261130/wikidata-20261130-all-BETA.ttl.gz
+      format: ttl
+      compression: gz
+      size: 155596079631
+      sha256: abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd
+      status: pending
