@@ -42,3 +42,13 @@ Review field semantics and historical continuity separately. Issue-form validati
 - Before pausing, leave a handoff in the issue with completed work, remaining tasks, branch names, verification results, and concrete steps to resume. Include any uncommitted local work.
 - When implementation is ready, run relevant repository checks and prepare linked draft pull requests describing the behavior change, verification results, and remaining limitations.
 - Obtain explicit approval before committing or pushing. Once approved, commit and push the feature branches and open the linked draft pull requests. Never merge, deploy, or publish without explicit approval.
+
+### Review and completion after opening a draft pull request
+
+- Review the full PR diff against the issue’s acceptance criteria and repository guidance. Check for defects, regressions, unintended changes, and missing requirements.
+- Run relevant checks and report what passed, what failed, and what was skipped, with reasons for skipped checks.
+- Provide manual testing instructions with the startup commands, local URL, test cases, and expected results. If the change has no local application to start, explain how to test the affected workflow locally.
+- Pause for the user’s testing and feedback. Resolve requested adjustments within the agreed scope and repeat the relevant verification. Follow the existing approval rules for major steps, material scope changes, commits, and pushes.
+- Before requesting merge approval, summarize readiness, identify unresolved problems, and explain whether merging will trigger deployment or publication.
+- Merge only with the user’s explicit approval. Obtain explicit approval for deployment or publication before triggering either, including when merging triggers it automatically.
+- After deployment, verify the live feature against the issue’s acceptance criteria and report the results. Close the issue only when the agreed completion conditions are met.
