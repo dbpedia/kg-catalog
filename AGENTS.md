@@ -29,3 +29,13 @@ Review field semantics and historical continuity separately. Issue-form validati
 - In MOSS, `publish_to_moss_http.py` owns the YAML mapping listed in `docs/metadata-model.md`, `update_kg_sizes.py` owns the computed group and catalog `dcat:byteSize`, and `update_kg_update_frequency.py` owns group `moss:updatesLast180Days`. Read the existing entry, change only owned statements, and preserve shared or annotated blank nodes. Use the shared MOSS save helper for authenticated writes.
 - A push to `main` touching `knowledge-graphs/**/*.yaml` triggers `check_and_publish.yml`. It checks URLs, processes flagged records across the catalog, and writes YAML updates back. The daily checker can dispatch this workflow. After partial failure, inspect both services and the YAML before retrying.
 - Monthly GitHub Releases contain metadata snapshots. Manual snapshot runs default to `publish: false` for artifact review. Obtain explicit approval before triggering production publication through a qualifying merge, workflow dispatch, live publisher, or GitHub Release. See `docs/automation.md`, `docs/operations.md`, and `docs/releases.md`.
+
+## Issue-driven development workflow
+
+- Start from the user’s idea or problem. Inspect relevant code and documentation, then clarify the intended behavior, acceptance criteria, scope, and affected repositories before implementation.
+- Draft a GitHub issue with context, agreed scope, an implementation checklist, and verification steps. Refine it with the user and create it only after agreement. For an existing issue, review and refine its plan with the user before implementation.
+- Create a descriptive feature branch in each repository requiring changes. Preserve existing uncommitted work. For changes spanning repositories, cross-link the issues and pull requests and identify dependencies.
+- Keep issue checkboxes current as implementation and verification progress. Mark work complete only when supported by the relevant checks; record failures, blockers, and skipped checks.
+- Before pausing, leave a handoff in the issue with completed work, remaining tasks, branch names, verification results, and concrete steps to resume. Include any uncommitted local work.
+- When implementation is ready, run relevant repository checks and prepare linked draft pull requests describing the behavior change, verification results, and remaining limitations.
+- Obtain explicit approval before committing or pushing. Once approved, commit and push the feature branches and open the linked draft pull requests. Never merge, deploy, or publish without explicit approval.
