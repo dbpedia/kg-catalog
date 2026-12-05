@@ -1,0 +1,270 @@
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+from uuid import uuid4
+
+from rdflib import Graph, URIRef
+from rdflib.namespace import RDF
+import requests
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import publish_distribution_observations as publication
+import run_distribution_monitoring as monitoring
+from distribution_checks import CheckLimits, CheckResult, CheckSkip
+from distribution_inventory import Registration
+
+CATALOG = monitoring.CATALOG
+RUN = "https://github.com/dbpedia/kg-catalog/actions/runs/42"
+PREVIOUS_RUN = RUN.rsplit("/", 1)[0] + "/41"
+DIGEST = "a" * 64
+
+
+def published(version, file, url):
+    artifact = version.rpartition("/")[0]
+    return {
+        **{key: {"type": "uri", "value": value} for key, value in {
+            "group": artifact.rpartition("/")[0], "artifact": artifact, "version": version,
+            "distribution": f"{version}#{file}", "file": f"{version}/{file}", "url": url,
+        }.items()},
+        "label": {"type": "literal", "value": version.rsplit("/", 1)[1]},
+        "sha256": {"type": "literal", "value": DIGEST},
+    }
+
+
+class MonitoringRun(unittest.TestCase):
+    def setUp(self):
+        work = TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.repo = Path(work.name)
+        self.output = self.repo / "report"
+        self.rows = {}
+
+    def add_release(self, artifact, label, files):
+        group, _, name = artifact.rpartition("/")
+        kg = group.rsplit("/", 1)[1]
+        path = self.repo / "knowledge-graphs" / kg / "metadata.yaml"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        data = yaml.safe_load(path.read_text()) if path.exists() else {
+            "databus-account": "knowledge-graph-catalog", "id": kg, "artifacts": [],
+        }
+        artifact_data = next((item for item in data["artifacts"] if item["artifact"] == name), None)
+        if artifact_data is None:
+            artifact_data = {"artifact": name, "versions": []}
+            data["artifacts"].append(artifact_data)
+        artifact_data["versions"].append({"version": label, "distributions": [
+            {"file": source, "sha256": DIGEST, "size": size} for _, source, size in files
+        ]})
+        path.write_text(yaml.safe_dump(data))
+        version = f"{artifact}/{label}"
+        self.rows[version] = [published(version, filename, source) for filename, source, _ in files]
+        return version
+
+    def test_pilot_inventory_selects_latest_by_catalog_rule_and_reports_missing_artifacts(self):
+        artifact = monitoring.PILOT[0]
+        rows = [published(artifact + "/" + label, "data.ttl", "https://example.invalid/data")
+                for label in ("v9", "v10")]
+        with patch.object(monitoring, "complete_rows", return_value=rows):
+            releases, problems = monitoring.pilot_versions()
+        self.assertEqual(releases, [artifact + "/v10"])
+        self.assertEqual(set(problems), set(monitoring.PILOT[1:]))
+
+    def test_manual_historical_dry_run_saves_report_and_summary_without_credential(self):
+        artifact = CATALOG + "/example/core"
+        older = self.add_release(artifact, "v1", [
+            ("a.ttl", "https://example.invalid/a", 20), ("b.ttl", "https://example.invalid/b", 21),
+        ])
+        self.add_release(artifact, "v2", [("a.ttl", "https://example.invalid/a", 20)])
+        selected = older + "#b.ttl"
+        metadata_path = self.repo / "knowledge-graphs/example/metadata.yaml"
+        metadata = yaml.safe_load(metadata_path.read_text())
+        metadata.update({"databus-publish": False, "moss-publish": True})
+        metadata["artifacts"][0]["versions"][0]["distributions"][1]["status"] = "active"
+        metadata_path.write_text(yaml.safe_dump(metadata))
+        original_yaml = metadata_path.read_bytes()
+        with patch.dict(os.environ, {}, clear=True), \
+                patch.object(monitoring, "read_releases", return_value={older: self.rows[older]}) as records, \
+                patch.object(monitoring.DownloadChecks, "_request", return_value=("timeout", None, None)) as get, \
+                patch.object(monitoring, "read_entry", side_effect=requests.Timeout), \
+                patch.object(publication, "save_entry") as save:
+            results = monitoring.collect(self.repo, self.output, "access", RUN,
+                                         version=older, distribution=selected)
+            records.assert_called_once_with([older])
+            self.assertEqual(get.call_count, 1)
+            self.assertEqual(get.call_args.args[0].distribution, selected)
+            save.assert_not_called()
+        result, = results
+        graph = Graph().parse(self.output / "observations.ttl", format="turtle")
+        self.assertIn((URIRef(result.observation_id), publication.MON.version, URIRef(older)), graph)
+        self.assertIn((URIRef(result.observation_id), publication.MON.outcome, publication.MON.timeout), graph)
+        self.assertEqual(metadata_path.read_bytes(), original_yaml)
+        summary = (self.output / "summary.md").read_text()
+        self.assertIn("Dry run", summary)
+        self.assertIn("history unavailable", summary)
+        self.assertIn(selected, summary)
+        self.assertNotIn(older + "#a.ttl", summary)
+
+    def test_invalid_manual_target_cannot_fall_back_to_pilot_downloads(self):
+        version = self.add_release(CATALOG + "/example/core", "v1", [
+            ("data.ttl", "https://example.invalid/data", 20),
+        ])
+        with patch.object(monitoring, "pilot_versions") as pilot, \
+                patch.object(monitoring, "read_releases", return_value=self.rows), \
+                patch.object(monitoring.DownloadChecks, "_request") as get:
+            with self.assertRaisesRegex(ValueError, "No monitoring records"):
+                monitoring.collect(self.repo, self.output, "access", RUN,
+                                   version=version, distribution=version + "#other.ttl")
+            pilot.assert_not_called()
+            get.assert_not_called()
+        self.assertIn("distribution was not found", (self.output / "summary.md").read_text())
+        self.assertFalse((self.output / "observations.ttl").exists())
+
+    def test_scheduled_modes_use_existing_budget_and_keep_open_citations_access_only(self):
+        versions = [self.add_release(artifact, "v1", [(f"{i}.ttl", f"https://example.invalid/{i}", 6)])
+                    for i, artifact in enumerate(monitoring.PILOT)]
+        limits = CheckLimits(file_bytes=7, batch_bytes=10, probe_bytes=2)
+
+        def request(reg, kind, transfer):
+            transfer.bytes_received = 2 if kind == "access" else reg.registered_bytes
+            return ("readable", None, None) if kind == "access" else ("match", None, DIGEST)
+
+        with patch.object(monitoring, "pilot_versions", return_value=(versions, {})), \
+                patch.object(monitoring, "read_releases", return_value=self.rows), \
+                patch.object(monitoring.DownloadChecks, "_request", side_effect=request):
+            access = monitoring.collect(self.repo, self.output, monitoring.SCHEDULES["17 4 * * 1"],
+                                        RUN, limits=limits)
+            self.assertEqual(len(access), 4)
+            self.assertTrue(all(isinstance(result, CheckResult) and result.outcome == "readable" for result in access))
+            integrity = monitoring.collect(self.repo, self.output, monitoring.SCHEDULES["47 5 1 * *"],
+                                           RUN, limits=limits)
+        self.assertEqual(sum(isinstance(item, CheckResult) for item in integrity), 1)
+        self.assertCountEqual([item.reason for item in integrity if isinstance(item, CheckSkip)],
+                              ["pilot-access-only", "batch-byte-limit", "batch-byte-limit"])
+
+    def test_saved_report_retries_after_publish_failure_without_downloads_or_duplicates(self):
+        version = self.add_release(CATALOG + "/example/core", "v1", [
+            ("data.ttl", "https://example.invalid/data", 20),
+        ])
+        path = self.output / "observations.ttl"
+        stored = Graph()
+
+        def save(group, module, graph, **kwargs):
+            self.assertTrue(path.is_file())
+            stored.__iadd__(graph)
+            raise RuntimeError("simulated failure after MOSS stored the entry")
+
+        with patch.object(monitoring, "read_releases", return_value=self.rows), \
+                patch.object(monitoring.DownloadChecks, "_request", return_value=("readable", None, None)) as get, \
+                patch.object(publication, "read_entry", side_effect=lambda *a, **k: stored + Graph()), \
+                patch.object(publication, "save_entry", side_effect=save) as post:
+            result, = monitoring.collect(self.repo, self.output, "access", RUN, version=version, dry_run=False)
+            report_bytes = path.read_bytes()
+            with self.assertRaisesRegex(RuntimeError, "simulated failure"):
+                publication.publish_report(path, dry_run=False)
+            self.assertEqual(publication.publish_report(path, dry_run=False), {result.registration.group: 0})
+            self.assertEqual(path.read_bytes(), report_bytes)
+            self.assertEqual(list(stored.subjects(RDF.type, publication.MON.Check)),
+                             [URIRef(result.observation_id)])
+            get.assert_called_once()
+            post.assert_called_once()
+
+    def test_repeated_failures_are_reported_only_after_a_distinct_preceding_run(self):
+        base = CATALOG + "/test"
+        version = base + "/core/v1"
+        source = "https://example.invalid/current"
+        registration = Registration(base, version, version + "#data.ttl", version + "/data.ttl",
+                                    source, DIGEST, DIGEST, None, 10)
+
+        def observation(day, outcome, reg=registration):
+            return CheckResult(reg, "access", uuid4().urn, datetime(2026, 11, day, tzinfo=timezone.utc),
+                               outcome, 404, 0)
+
+        current = observation(22, "notFound")
+        changed = Registration(base, version, registration.distribution, registration.file,
+                               "https://example.invalid/old", DIGEST, DIGEST, None, 10)
+        history = publication.observation_graph(
+            [observation(17, "timeout"), observation(21, "notFound", changed)], PREVIOUS_RUN)
+        with patch.object(monitoring, "read_entry", return_value=history):
+            notes = monitoring.follow_up([current], RUN, False)
+            self.assertIn("Repeated access failure", notes[0])
+            self.assertIn("2026-11-17", notes[0])
+            self.assertEqual(monitoring.follow_up([current], PREVIOUS_RUN, False), [])
+            self.assertIn("Confirm publisher retention", monitoring.follow_up([current], RUN, True)[0])
+            history += publication.observation_graph([observation(19, "readable")], PREVIOUS_RUN)
+            self.assertEqual(monitoring.follow_up([current], RUN, False), [])
+        with patch.object(monitoring, "read_entry", side_effect=requests.Timeout):
+            self.assertIn("history unavailable", monitoring.follow_up([current], RUN, False)[0])
+
+    def test_summary_flags_completed_mismatch_with_both_digests(self):
+        version = self.add_release(CATALOG + "/example/core", "v1",
+                                   [("data.ttl", "https://example.invalid/data", 20)])
+
+        def mismatch(reg, kind, transfer):
+            transfer.bytes_received = reg.registered_bytes
+            return "mismatch", None, "b" * 64
+
+        with patch.object(monitoring, "read_releases", return_value=self.rows), \
+                patch.object(monitoring.DownloadChecks, "_request", side_effect=mismatch), \
+                patch.object(monitoring, "read_entry") as history:
+            monitoring.collect(self.repo, self.output, "integrity", RUN, version=version)
+            history.assert_not_called()
+        summary = (self.output / "summary.md").read_text()
+        for expected in ("SHA-256 mismatch", DIGEST, "b" * 64, "20 bytes", version + "#data.ttl"):
+            self.assertIn(expected, summary)
+
+
+class MonitoringWorkflow(unittest.TestCase):
+    def test_schedule_manual_arguments_and_replay_artifact(self):
+        workflow = yaml.load((ROOT / ".github/workflows/monitor_distributions.yml").read_text(),
+                             Loader=yaml.BaseLoader)
+        self.assertEqual({row["cron"] for row in workflow["on"]["schedule"]}, set(monitoring.SCHEDULES))
+        self.assertEqual(workflow["on"]["workflow_dispatch"]["inputs"]["dry_run"]["default"], "true")
+        steps = workflow["jobs"]["checks"]["steps"]
+        publish = workflow["jobs"]["publish"]
+        self.assertEqual(publish["needs"], "checks")
+        self.assertIn("!inputs.dry_run", publish["if"])
+        self.assertEqual(publish["concurrency"]["group"], "kg-catalog-moss-writers")
+        uploader = next(step for step in steps if "upload-artifact" in step.get("uses", ""))
+        downloader = next(step for step in publish["steps"] if "download-artifact" in step.get("uses", ""))
+        self.assertEqual(uploader["with"]["name"], downloader["with"]["name"])
+        self.assertIn("github.run_id", uploader["with"]["name"])
+        self.assertNotIn("github.run_attempt", uploader["with"]["name"])
+        self.assertNotIn("MOSS_KG_CATALOG", repr(steps))
+        self.assertIn("publish_distribution_observations.py", publish["steps"][-1]["run"])
+        run = next(step["run"] for step in steps if step.get("name") == "Run distribution checks")
+
+        def arguments(**env):
+            script = 'python() { printf "%s\\n" "$@"; }\n' + run
+            return subprocess.check_output(["bash", "-ec", script], text=True,
+                                           env=os.environ | {"RUN_IRI": RUN} | env).splitlines()
+
+        manual = arguments(EVENT_NAME="workflow_dispatch", CHECK_MODE="integrity",
+                           TARGET_VERSION=CATALOG + "/example/core/v1", DRY_RUN="true")
+        self.assertIn("--version", manual)
+        self.assertIn("integrity", manual)
+        self.assertNotIn("--publish-enabled", manual)
+        scheduled = arguments(EVENT_NAME="schedule", SCHEDULE="17 4 * * 1")
+        self.assertIn("17 4 * * 1", scheduled)
+        self.assertIn("--publish-enabled", scheduled)
+
+    def test_checked_in_fixture_produces_the_documented_frontend_results(self):
+        fixtures = ROOT / "tests" / "fixtures"
+        graph = Graph().parse(fixtures / "distribution-monitoring.ttl", format="turtle")
+        expected = json.loads((fixtures / "distribution-monitoring-expected.json").read_text())
+        query = (ROOT / "docs" / "queries" / "latest-distribution-observations.rq").read_text()
+        actual = {str(row.view): {"id": str(row.observation), "checkedAt": str(row.checkedAt),
+                                "outcome": str(row.outcome)} for row in graph.query(query)}
+        self.assertEqual(actual, expected["latest"])
+        self.assertEqual({str(subject) for subject in graph.subjects(publication.MON.group, URIRef(expected["group"]))},
+                         {row["id"] for row in expected["history"]})
+
+
+if __name__ == "__main__":
+    unittest.main()

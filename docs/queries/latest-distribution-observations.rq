@@ -1,0 +1,46 @@
+PREFIX mon: <https://kg-catalog.dbpedia.org/ns/monitoring#>
+
+SELECT ?view ?observation ?checkedAt ?outcome WHERE {
+  {
+    SELECT (mon:latestAccess AS ?view) ?observation ?checkedAt ?outcome WHERE {
+      ?observation a mon:Check ;
+          mon:version <https://databus.dbpedia.org/knowledge-graph-catalog/monitoring-fixture-issue-115/synthetic/2026-11-23> ;
+          mon:distribution <https://databus.dbpedia.org/knowledge-graph-catalog/monitoring-fixture-issue-115/synthetic/2026-11-23#synthetic-test-only.ttl> ;
+          mon:file <https://databus.dbpedia.org/knowledge-graph-catalog/monitoring-fixture-issue-115/synthetic/2026-11-23/synthetic-test-only.ttl> ;
+          mon:sourceUrl <https://example.invalid/kg-catalog-issue-115/synthetic-test-only.ttl> ;
+          mon:checkType mon:access ; mon:checkedAt ?checkedAt ; mon:outcome ?outcome .
+      ?observation mon:publishedSha256 "cf7c5c6313398e823bfdb913fc58dde109b2b1f6f716ad35d1a5c54fd68058f1" .
+    }
+    ORDER BY DESC(?checkedAt) DESC(STR(?observation))
+    LIMIT 1
+  }
+  UNION
+  {
+    SELECT (mon:latestIntegrity AS ?view) ?observation ?checkedAt ?outcome WHERE {
+      ?observation a mon:Check ;
+          mon:version <https://databus.dbpedia.org/knowledge-graph-catalog/monitoring-fixture-issue-115/synthetic/2026-11-23> ;
+          mon:distribution <https://databus.dbpedia.org/knowledge-graph-catalog/monitoring-fixture-issue-115/synthetic/2026-11-23#synthetic-test-only.ttl> ;
+          mon:file <https://databus.dbpedia.org/knowledge-graph-catalog/monitoring-fixture-issue-115/synthetic/2026-11-23/synthetic-test-only.ttl> ;
+          mon:sourceUrl <https://example.invalid/kg-catalog-issue-115/synthetic-test-only.ttl> ;
+          mon:checkType mon:integrity ; mon:checkedAt ?checkedAt ; mon:outcome ?outcome .
+      ?observation mon:publishedSha256 "cf7c5c6313398e823bfdb913fc58dde109b2b1f6f716ad35d1a5c54fd68058f1" .
+    }
+    ORDER BY DESC(?checkedAt) DESC(STR(?observation))
+    LIMIT 1
+  }
+  UNION
+  {
+    SELECT (mon:lastComparison AS ?view) ?observation ?checkedAt ?outcome WHERE {
+      ?observation a mon:Check ;
+          mon:version <https://databus.dbpedia.org/knowledge-graph-catalog/monitoring-fixture-issue-115/synthetic/2026-11-23> ;
+          mon:distribution <https://databus.dbpedia.org/knowledge-graph-catalog/monitoring-fixture-issue-115/synthetic/2026-11-23#synthetic-test-only.ttl> ;
+          mon:file <https://databus.dbpedia.org/knowledge-graph-catalog/monitoring-fixture-issue-115/synthetic/2026-11-23/synthetic-test-only.ttl> ;
+          mon:sourceUrl <https://example.invalid/kg-catalog-issue-115/synthetic-test-only.ttl> ;
+          mon:checkType mon:integrity ; mon:checkedAt ?checkedAt ; mon:outcome ?outcome .
+      ?observation mon:publishedSha256 "cf7c5c6313398e823bfdb913fc58dde109b2b1f6f716ad35d1a5c54fd68058f1" .
+      FILTER (?outcome IN (mon:match, mon:mismatch))
+    }
+    ORDER BY DESC(?checkedAt) DESC(STR(?observation))
+    LIMIT 1
+  }
+}

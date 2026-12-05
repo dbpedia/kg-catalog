@@ -1,0 +1,107 @@
+name: Monitor KG distribution downloads
+
+on:
+  schedule:
+    - cron: "17 4 * * 1" # Access checks, Mondays at 04:17 UTC
+    - cron: "47 5 1 * *" # Integrity checks, first day of the month at 05:47 UTC
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Type of check
+        type: choice
+        options:
+          - access
+          - integrity
+        default: access
+      version:
+        description: Exact catalog Databus version IRI (leave blank for the pilot)
+        type: string
+      distribution:
+        description: One distribution IRI within the supplied version (optional)
+        type: string
+      dry_run:
+        description: Run checks and save the report without publishing to MOSS
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install catalog dependencies
+        run: python -m pip install 'requests>=2.31,<3' 'rdflib>=7,<8' 'PyYAML>=6,<7'
+      - name: Run distribution checks
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          CHECK_MODE: ${{ inputs.mode }}
+          TARGET_VERSION: ${{ inputs.version }}
+          TARGET_DISTRIBUTION: ${{ inputs.distribution }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          RUN_IRI: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          FILE_BYTES: ${{ vars.KG_MONITOR_FILE_BYTES }}
+          BATCH_BYTES: ${{ vars.KG_MONITOR_BATCH_BYTES }}
+        run: |
+          args=(--output monitoring-report --run-iri "$RUN_IRI")
+          if [[ "$EVENT_NAME" == "schedule" ]]; then
+            args+=(--schedule "$SCHEDULE" --publish-enabled)
+          else
+            args+=(--mode "$CHECK_MODE")
+            if [[ -n "$TARGET_VERSION" ]]; then args+=(--version "$TARGET_VERSION"); fi
+            if [[ -n "$TARGET_DISTRIBUTION" ]]; then args+=(--distribution "$TARGET_DISTRIBUTION"); fi
+            if [[ "$DRY_RUN" == "false" ]]; then args+=(--publish-enabled); fi
+          fi
+          if [[ -n "$FILE_BYTES" ]]; then args+=(--file-bytes "$FILE_BYTES"); fi
+          if [[ -n "$BATCH_BYTES" ]]; then args+=(--batch-bytes "$BATCH_BYTES"); fi
+          python scripts/run_distribution_monitoring.py "${args[@]}"
+      - name: Show maintainer summary
+        if: ${{ !cancelled() }}
+        run: |
+          if [[ -f monitoring-report/summary.md ]]; then
+            cat monitoring-report/summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Save reusable monitoring report
+        if: ${{ !cancelled() && hashFiles('monitoring-report/observations.ttl', 'monitoring-report/summary.md') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: distribution-monitoring-${{ github.run_id }}
+          path: monitoring-report/
+          retention-days: 14
+          overwrite: true
+
+  publish:
+    needs: checks
+    if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: kg-catalog-moss-writers
+      queue: max
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install catalog dependencies
+        run: python -m pip install 'requests>=2.31,<3' 'rdflib>=7,<8'
+      - name: Download the saved report
+        uses: actions/download-artifact@v4
+        with:
+          name: distribution-monitoring-${{ github.run_id }}
+          path: monitoring-report
+      - name: Publish only the saved observations
+        env:
+          MOSS_KG_CATALOG: ${{ secrets.MOSS_KG_CATALOG }}
+        run: python scripts/publish_distribution_observations.py monitoring-report/observations.ttl --publish

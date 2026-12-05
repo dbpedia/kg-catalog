@@ -26,6 +26,7 @@ Primary maintenance activities are validating contributions, reviewing PRs, chec
 | Publication | [Check URLs & Publish Knowledge Graphs workflow](https://github.com/dbpedia/kg-catalog/actions/workflows/check_and_publish.yml) |
 | New-release detection | [Daily KG Release Check workflow](https://github.com/dbpedia/kg-catalog/actions/workflows/daily_check.yml) |
 | MOSS enrichment | [Update KG catalog sizes workflow](https://github.com/dbpedia/kg-catalog/actions/workflows/update_kg_sizes.yml) |
+| Distribution monitoring | [Monitor KG distribution downloads workflow](https://github.com/dbpedia/kg-catalog/actions/workflows/monitor_distributions.yml) |
 | Monthly snapshots | [Monthly metadata release workflow](https://github.com/dbpedia/kg-catalog/actions/workflows/monthly-metadata-release.yml) |
 | Public catalog | https://kg-catalog.dbpedia.org/ |
 | Published Databus entries | https://databus.dbpedia.org/knowledge-graph-catalog |
@@ -39,7 +40,7 @@ From the repository root, run `python3 -m unittest discover -s tests -v` with re
 
 Compare the exact byte counts before rounding. Investigate ambiguous release labels, cardinality mismatches and incomplete endpoint responses before retrying. Failed computation prevents all size saves. MOSS saves entries individually: after a publication failure, inspect the failed entry and rerun to reconcile earlier successful saves. The catalog save runs last. A concurrent writer outside the shared GitHub workflow queue can still race a read/modify/save.
 
-The two workflows share a GitHub Actions writer queue. It serializes their whole runs, including the URL checks. GitHub allows up to 100 pending runs with `queue: max` and can cancel further arrivals. External applications and local publishers operate outside this queue. MOSS replaces whole entries and provides no cross-entry transaction in this workflow. An external concurrent edit between read and save can be overwritten.
+The metadata and size workflows and the distribution monitoring publish job share a GitHub Actions writer queue. The monitoring checks run outside that queue. GitHub allows up to 100 pending runs with `queue: max` and can cancel further arrivals. External applications and local publishers operate outside this queue. MOSS replaces whole entries and provides no cross-entry transaction in this workflow. An external concurrent edit between read and save can be overwritten.
 
 A successful save requires HTTP 200 and MOSS’s JSON success message with the expected resource/module Turtle storage path. Redirects are rejected. If confirmation is lost or invalid, the service may already have stored the entry. Inspect it and rerun: equivalent graphs or owned values skip a repeat save. The frequency step attempts the remaining groups after an individual failure and reports failure at the end.
 
@@ -89,6 +90,16 @@ Avoid calling publisher or removal scripts directly during routine verification:
 Use the **Actions** tab and select the existing workflow. Start with non-destructive checks. `monthly-metadata-release.yml` supports a dry-run option; publication or maintenance scripts generally do **not** provide a universal dry-run mode.
 
 Never enable broad automated publication solely to test credentials. Use an isolated endpoint/test account where possible, or review the intended API calls before a manual run.
+
+## Distribution monitoring
+
+In **Monitor KG distribution downloads**, choose `access` or `integrity`. Leave `version` and `distribution` blank for the pilot, enter a Databus version IRI to target one release, or enter both to check one file. An older version can be targeted explicitly. Keep `dry_run` enabled to test the selection, build the Turtle report, and see the maintainer summary without writing to MOSS. An integrity dry run still downloads eligible files.
+
+The default byte limits are 2,000,000,000 per integrity check and 10,000,000,000 per batch. Repository variables `KG_MONITOR_FILE_BYTES` and `KG_MONITOR_BATCH_BYTES` can override the defaults with positive integer byte counts. Access probes and bytes read during failed or incomplete transfers count against the batch. The [data contract](distribution-monitoring.md) explains how skips and interrupted transfers are reported.
+
+The Actions summary flags completed checksum mismatches and unexpected access failures that recur in distinct runs for the same registration. Inspect the prior outcome and confirm the publisher's retention expectations before opening or reusing an issue for a missing historical file. The report remains a record of what was observed regardless of the follow-up.
+
+If publication fails after the report was uploaded, **re-run only the failed publish job**. It retrieves the artifact by workflow run ID and preserves the observation IDs. Re-running all jobs performs new downloads and creates a new report. To inspect or validate a downloaded report offline, run `python3 scripts/publish_distribution_observations.py /path/to/observations.ttl`. Once an external write is approved, a maintainer can replay that same file with `--publish --endpoint <MOSS origin>` and the scoped credential. Keep manual writes out of the workflow writer's active window.
 
 ## Download testing
 

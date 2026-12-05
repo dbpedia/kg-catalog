@@ -1,0 +1,5 @@
+---
+id: distribution-monitoring
+label: Distribution Download Monitoring
+description: Dated access checks and SHA-256 integrity comparisons for KG Catalog distribution files.
+language: text/turtle

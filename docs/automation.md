@@ -10,6 +10,7 @@ This page documents the automation present in the repository. The descriptions b
 | [`check_and_publish.yml`](../.github/workflows/check_and_publish.yml) | Push to `main` changing KG YAML; manual dispatch | Check non-active URLs, publish selected records to Databus and MOSS, commit YAML updates |
 | [`daily_check.yml`](../.github/workflows/daily_check.yml) | Daily at **01:00 UTC**; manual dispatch | Run KG-specific new-release checkers, commit updates, dispatch publication |
 | [`update_kg_sizes.yml`](../.github/workflows/update_kg_sizes.yml) | Hourly at **:26 UTC**; manual; successful publication workflow completion | Refresh KG size and 180-day update-frequency data in MOSS |
+| [`monitor_distributions.yml`](../.github/workflows/monitor_distributions.yml) | Weekly access, monthly integrity, and manual dispatch | Check pilot files, save the report, and publish observations to MOSS |
 | [`monthly-metadata-release.yml`](../.github/workflows/monthly-metadata-release.yml) | First of month at **06:17 UTC**; manual dispatch | Create metadata-only snapshots with changes, provenance, and GitHub Release assets |
 | [`test-wikimedia-access.yml`](../.github/workflows/test-wikimedia-access.yml) | Manual dispatch | Diagnostic check of Wikimedia dump access through curl and Python requests |
 
@@ -53,7 +54,13 @@ Each distinct distribution IRI contributes its registered bytes once per KG, inc
 
 The updater writes `dcat:byteSize` on each group in `kg-metadata`, then on the catalog account in `kg-catalog-metadata`. The catalog entry has no group type. Ordinary MOSS publication preserves the derived group size. Both workflows use the same writer queue. Publishing requires `MOSS_KG_CATALOG`. The optional manual `dry_run` input reports sizes and skips both MOSS writers.
 
-## 5. Monthly metadata snapshot
+## 5. Distribution monitoring
+
+The [monitoring workflow](../.github/workflows/monitor_distributions.yml) schedules access probes for **Mondays at 04:17 UTC** and integrity checks for **the first day of each month at 05:47 UTC**. The pilot takes the latest registered version of Hello World's `chucks-data`, both Open English WordNet artifacts, and the OpenCitations Index `citation-data` artifact. The scheduled OpenCitations check is access-only. See the [monitoring contract](distribution-monitoring.md) for what each check establishes.
+
+The check job needs no publishing credential. It uploads the Turtle report and maintainer summary as `distribution-monitoring-<run-id>`, retained for 14 days. The publish job reads that artifact and uses `MOSS_KG_CATALOG` under the shared `kg-catalog-moss-writers` queue. Manual runs default to dry run and skip the publish job. This keeps download work outside the writer queue.
+
+## 6. Monthly metadata snapshot
 
 `monthly-metadata-release.yml` collects GitHub source YAML, Databus RDF metadata, and MOSS RDF metadata, validates coverage, compares against the previous monthly snapshot, and creates a ZIP plus a checksum and release notes.
 
@@ -72,7 +79,7 @@ The workflows request specific `GITHUB_TOKEN` write permissions where they need 
 | Variable/secret | Purpose |
 | --- | --- |
 | `KNOWLEDGE_GRAPH_CATALOG` | Databus API key for `knowledge-graph-catalog` publication |
-| `MOSS_KG_CATALOG` | MOSS API key for KG metadata publication and enrichment |
+| `MOSS_KG_CATALOG` | MOSS API key for KG metadata publication, enrichment, and distribution observations |
 | `DEUTSCHE_NATBIB` | Made available to some workflows for Databus publication under that account, although current source records use `knowledge-graph-catalog` |
 | `GITHUB_TOKEN` | GitHub Actions authentication for PR creation, workflow dispatch, and releases |
 

@@ -10,8 +10,8 @@ MOSS = Namespace("http://dataid.dbpedia.org/ns/moss#")
 BYTE_SIZE = URIRef("http://www.w3.org/ns/dcat#byteSize")
 
 
-def read_entry(resource, module, allow_missing=False):
-    url = f"{ENDPOINT}/entries/{resource.split('://', 1)[1]}/{module}"
+def read_entry(resource, module, allow_missing=False, *, endpoint=ENDPOINT):
+    url = f"{endpoint}/entries/{resource.split('://', 1)[1]}/{module}"
     response = requests.get(url, headers={"Accept": "text/turtle"}, timeout=60)
     if allow_missing and response.status_code == 404:
         return Graph()
@@ -28,11 +28,11 @@ def read_entry(resource, module, allow_missing=False):
     return graph
 
 
-def save_entry(resource, module, graph):
+def save_entry(resource, module, graph, *, endpoint=ENDPOINT):
     payload = graph.serialize(format="turtle", encoding="utf-8")
     try:
         response = requests.post(
-            f"{ENDPOINT}/api/v1/save-entry",
+            f"{endpoint}/api/v1/save-entry",
             params={"resource": resource, "module": module},
             data=payload,
             headers={"Content-Type": "text/turtle", "Accept": "application/json",
