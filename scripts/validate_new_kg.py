@@ -401,11 +401,35 @@ else:
                     continue
 
 
+                if not isinstance(
+                    versions,
+                    list
+                ):
+
+                    add_error(
+                        f"{prefix}: versions must be a YAML list."
+                    )
+
+                    continue
+
+
                 for j, version in enumerate(versions):
 
                     vp = (
                         f"{prefix}, version #{j+1}"
                     )
+
+
+                    if not isinstance(
+                        version,
+                        dict
+                    ):
+
+                        add_error(
+                            f"{vp}: invalid YAML object."
+                        )
+
+                        continue
 
 
                     if "version" not in version:
@@ -436,11 +460,35 @@ else:
                         continue
 
 
+                    if not isinstance(
+                        distributions,
+                        list
+                    ):
+
+                        add_error(
+                            f"{vp}: distributions must be a YAML list."
+                        )
+
+                        continue
+
+
                     for k, dist in enumerate(distributions):
 
                         dp = (
                             f"{vp}, distribution #{k+1}"
                         )
+
+
+                        if not isinstance(
+                            dist,
+                            dict
+                        ):
+
+                            add_error(
+                                f"{dp}: invalid YAML object."
+                            )
+
+                            continue
 
 
                         if "file" not in dist:
