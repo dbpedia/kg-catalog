@@ -1,12 +1,13 @@
 from dataclasses import replace
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from io import BytesIO
 from pathlib import Path
 import sys
 from threading import Thread
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -41,7 +42,7 @@ def reply(handler, code=200, data=DATA, **headers):
     handler.wfile.write(data)
 
 
-def chunked(handler, chunks, *, complete=True, delay=0):
+def chunked(handler, chunks, *, complete=True, delay=0, trailers=b"\r\n"):
     handler.send_response(200)
     handler.send_header("Transfer-Encoding", "chunked")
     handler.end_headers()
@@ -51,7 +52,7 @@ def chunked(handler, chunks, *, complete=True, delay=0):
         if delay:
             time.sleep(delay)
     if complete:
-        handler.wfile.write(b"0\r\n\r\n")
+        handler.wfile.write(b"0\r\n" + trailers)
 
 
 class DownloadChecks(unittest.TestCase):
@@ -94,6 +95,18 @@ class DownloadChecks(unittest.TestCase):
             self.assertEqual(headers["Accept-Encoding"], "identity")
             self.assertNotIn("Authorization", headers)
 
+    def test_non_ascii_redirect_is_encoded_without_changing_the_registration(self):
+        destination = "/caf%C3%A9.ttl?name=cr%C3%A8me&format=%2Frdf"
+        self.server.routes = {
+            "/start": lambda handler: reply(handler, 302, b"", Location="/café.ttl?name=crème&format=%2Frdf"),
+            destination: reply,
+        }
+        file = self.file("/start")
+        result = checks.DownloadChecks(self.limits).check_access(file)
+        self.assertEqual((result.outcome, result.bytes_received), ("readable", self.limits.probe_bytes))
+        self.assertEqual(result.registration, file)
+        self.assertEqual([path for path, _ in self.server.requests], ["/start", destination])
+
     def test_range_response_validation_and_status_classification(self):
         self.server.routes = {
             "/ok": lambda handler: reply(handler, 206, DATA[:8], **{"Content-Range": "bytes 0-7/24"}),
@@ -113,6 +126,30 @@ class DownloadChecks(unittest.TestCase):
                 self.server.routes["/status"] = lambda handler: reply(handler, code)
                 result = monitor.check_access(self.file("/status"))
                 self.assertEqual((result.outcome, result.http_status, result.bytes_received), (expected, code, 0))
+
+    def test_access_accepts_only_confirmed_empty_responses_for_zero_byte_files(self):
+        def close_delimited(handler):
+            handler.send_response(200)
+            handler.end_headers()
+
+        self.server.routes = {
+            "/length": lambda handler: reply(handler, data=b""),
+            "/chunked": lambda handler: chunked(handler, []),
+            "/truncated": lambda handler: chunked(handler, [], trailers=b""),
+            "/close-delimited": close_delimited,
+        }
+        for path, size, outcome in (
+            ("/length", 0, "readable"),
+            ("/chunked", 0, "readable"),
+            ("/length", len(DATA), "unexpectedContent"),
+            ("/chunked", len(DATA), "unexpectedContent"),
+            ("/truncated", 0, "incompleteTransfer"),
+            ("/close-delimited", 0, "unexpectedContent"),
+        ):
+            with self.subTest(path=path, size=size):
+                monitor = checks.DownloadChecks(self.limits)
+                result = monitor.check_access(self.file(path, registered_bytes=size))
+                self.assertEqual((result.outcome, result.bytes_received), (outcome, 0))
 
     def test_counted_databus_redirect_and_redirect_loop_are_stopped(self):
         self.server.routes = {
@@ -179,6 +216,61 @@ class DownloadChecks(unittest.TestCase):
         self.assertEqual(monitor.bytes_left, 0)
         self.assertEqual(monitor.check_integrity(self.file("/file")).reason, "batch-byte-limit")
         self.assertEqual(len(self.server.requests), 1)
+
+    def test_chunk_ending_at_file_or_batch_limit_uses_only_framing_to_confirm_completion(self):
+        self.server.routes = {
+            "/complete": lambda handler: chunked(handler, [DATA[:8], DATA[8:]],
+                                                  trailers=b"X-Finished: yes\r\n\r\n"),
+            "/longer": lambda handler: chunked(handler, [DATA, b"more"]),
+            "/truncated": lambda handler: chunked(handler, [DATA], complete=False),
+            "/truncated-trailer": lambda handler: chunked(handler, [DATA], trailers=b"X-Finished: yes\r\n"),
+        }
+        size = len(DATA)
+        for file_limit, batch_limit, reason in ((size, size * 2, "file-byte-limit"),
+                                               (size * 2, size, "batch-byte-limit")):
+            limits = replace(self.limits, file_bytes=file_limit, batch_bytes=batch_limit)
+            for path, expected in (
+                ("/complete", ("match", None, DIGEST)),
+                ("/longer", ("incompleteTransfer", reason, None)),
+                ("/truncated", ("incompleteTransfer", "truncated-response", None)),
+                ("/truncated-trailer", ("incompleteTransfer", "truncated-response", None)),
+            ):
+                with self.subTest(path=path, limit=reason):
+                    monitor = checks.DownloadChecks(limits)
+                    result = monitor.check_integrity(self.file(path))
+                    self.assertEqual((result.outcome, result.reason, result.computed_sha256), expected)
+                    self.assertEqual(result.bytes_received, size)
+                    self.assertEqual(monitor.bytes_received, size)
+
+    def test_invalid_chunk_size_is_rejected_before_payload_read(self):
+        headers = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n"
+        for size_line in (b"-1\r\n", b"+1\r\n", b"not-hex\r\n"):
+            with self.subTest(size_line=size_line):
+                stream = Mock(wraps=BytesIO(headers + size_line))
+                socket = Mock()
+                socket.makefile.return_value = stream
+                with checks.CheckedHTTPResponse(socket) as response:
+                    response.begin()
+                    with self.assertRaises(checks.InvalidChunkFraming):
+                        response.read1(self.limits.probe_bytes)
+                stream.read1.assert_not_called()
+
+    def test_malformed_chunk_delimiter_preserves_bytes_already_read(self):
+        def malformed(handler):
+            handler.send_response(200)
+            handler.send_header("Transfer-Encoding", "chunked")
+            handler.end_headers()
+            handler.wfile.write(b"3\r\nabc\n\n")
+
+        self.server.routes = {"/malformed": malformed}
+        for kind in ("access", "integrity"):
+            with self.subTest(kind=kind):
+                monitor = checks.DownloadChecks(self.limits)
+                check = monitor.check_access if kind == "access" else monitor.check_integrity
+                result = check(self.file("/malformed"))
+                self.assertEqual((result.outcome, result.reason, result.bytes_received, result.computed_sha256),
+                                 ("incompleteTransfer", "invalid-framing", 3, None))
+                self.assertEqual(monitor.bytes_received, 3)
 
     def test_known_file_and_batch_caps_and_unexpected_larger_response(self):
         self.server.routes = {

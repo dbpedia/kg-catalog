@@ -126,6 +126,41 @@ class MonitoringRun(unittest.TestCase):
         self.assertIn("distribution was not found", (self.output / "summary.md").read_text())
         self.assertFalse((self.output / "observations.ttl").exists())
 
+    def test_failed_file_preserves_earlier_observations_and_the_batch_continues(self):
+        version = self.add_release(CATALOG + "/example/core", "v1", [
+            (f"{name}.ttl", f"https://example.invalid/{name}", 20) for name in ("a", "b", "c")
+        ])
+        report = self.output / "observations.ttl"
+        paths = {name: URIRef(f"{version}#{name}.ttl") for name in ("a", "b", "c")}
+        first_observation = []
+
+        def request(reg, kind, transfer):
+            if URIRef(reg.distribution) == paths["b"]:
+                graph = Graph().parse(report, format="turtle")
+                first, = graph.subjects(publication.MON.distribution, paths["a"])
+                first_observation.append(first)
+                raise UnicodeError("request target could not be encoded")
+            transfer.bytes_received = 8
+            return "readable", None, None
+
+        with patch.object(monitoring, "read_releases", return_value=self.rows), \
+                patch.object(monitoring.DownloadChecks, "_request", side_effect=request), \
+                patch.object(monitoring, "read_entry", return_value=Graph()):
+            results = monitoring.collect(self.repo, self.output, "access", RUN, version=version)
+
+        graph = Graph().parse(report, format="turtle")
+        self.assertEqual(len(results), 3)
+        self.assertEqual(first_observation, [URIRef(results[0].observation_id)])
+        self.assertEqual(set(graph.subjects(RDF.type, publication.MON.Check)),
+                         {URIRef(result.observation_id) for result in results})
+        for path, outcome in ((paths["a"], publication.MON.readable), (paths["b"], publication.MON.httpError),
+                              (paths["c"], publication.MON.readable)):
+            subject, = graph.subjects(publication.MON.distribution, path)
+            self.assertIn((subject, publication.MON.outcome, outcome), graph)
+        summary = (self.output / "summary.md").read_text()
+        for path in paths.values():
+            self.assertIn(str(path), summary)
+
     def test_scheduled_modes_use_existing_budget_and_keep_open_citations_access_only(self):
         versions = [self.add_release(artifact, "v1", [(f"{i}.ttl", f"https://example.invalid/{i}", 6)])
                     for i, artifact in enumerate(monitoring.PILOT)]

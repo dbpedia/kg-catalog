@@ -9,7 +9,7 @@ import math
 import re
 import signal
 from time import monotonic
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import quote, urljoin, urlsplit
 from uuid import uuid4
 
 from distribution_inventory import Registration
@@ -17,6 +17,7 @@ from distribution_inventory import Registration
 
 USER_AGENT = "kg-catalog-distribution-monitor/1.0 (https://github.com/dbpedia/kg-catalog)"
 READ_SIZE = 64 * 1024
+MAX_CHUNK_LINE = 64 * 1024
 MAX_REDIRECTS = 5
 DATABUS_HOSTS = {"databus.dbpedia.org", "databus.dev.dbpedia.link"}
 
@@ -70,6 +71,44 @@ class Transfer:
 
 class CheckDeadline(Exception):
     pass
+
+
+class InvalidChunkFraming(http.client.HTTPException):
+    pass
+
+
+class CheckedHTTPResponse(http.client.HTTPResponse):
+    """Validate chunk framing before http.client uses it to read body bytes."""
+
+    def _read_chunk_line(self):
+        line = self.fp.readline(MAX_CHUNK_LINE + 1)
+        if not line:
+            raise http.client.IncompleteRead(b"")
+        if len(line) > MAX_CHUNK_LINE or not line.endswith(b"\r\n"):
+            raise InvalidChunkFraming
+        return line
+
+    def _read_next_chunk_size(self):
+        line = self._read_chunk_line()
+        size = re.fullmatch(rb"([0-9A-Fa-f]+)(?:[ \t]*;[^\r\n]*)?\r\n", line)
+        if not size:
+            raise InvalidChunkFraming
+        return int(size[1], 16)
+
+    def _get_chunk_left(self):
+        if self.chunk_left == 0:
+            if self._safe_read(2) != b"\r\n":
+                raise InvalidChunkFraming
+            self.chunk_left = None
+        return super()._get_chunk_left()
+
+    def _read_and_discard_trailer(self):
+        while self._read_chunk_line() != b"\r\n":
+            pass
+
+    def read_chunk_end(self):
+        """Consume framing only and report whether it ends the body."""
+        return self._get_chunk_left() is None
 
 
 def _deadline_expired(_signum, _frame):
@@ -158,7 +197,7 @@ class DownloadChecks:
                 return "file-byte-limit"
             if registration.registered_bytes > self.bytes_left:
                 return "batch-byte-limit"
-        if not self.bytes_left:
+        if self.bytes_left <= 0:
             return "batch-byte-limit"
         return None
 
@@ -177,6 +216,10 @@ class DownloadChecks:
             outcome, reason, digest = "timeout", None, None
         except http.client.IncompleteRead:
             outcome, reason, digest = "incompleteTransfer", "truncated-response", None
+        except InvalidChunkFraming:
+            outcome, reason, digest = "incompleteTransfer", "invalid-framing", None
+        except UnicodeError:
+            outcome, reason, digest = "httpError", "invalid-download-url", None
         except (OSError, http.client.HTTPException):
             if transfer.http_status in {200, 206}:
                 outcome, reason, digest = "incompleteTransfer", "transfer-error", None
@@ -206,8 +249,11 @@ class DownloadChecks:
             path = target.path or "/"
             if target.query:
                 path += "?" + target.query
+            if not path.isascii():
+                path = quote(path, safe="/?:@!$&'()*+,;=%[]")
             connection = http.client.HTTPSConnection if target.scheme == "https" else http.client.HTTPConnection
             with closing(connection(host, port, timeout=self.limits.socket_seconds)) as conn:
+                conn.response_class = CheckedHTTPResponse
                 transfer.http_status = None
                 conn.request("GET", path, headers=headers)
                 with conn.getresponse() as response:
@@ -263,7 +309,9 @@ class DownloadChecks:
             data.extend(chunk)
         if len(data) < wanted and (length is not None or response.status == 206):
             return "incompleteTransfer", "truncated-response", None
-        if _looks_like_html(data) or (not data and not (length == registration.registered_bytes == 0)):
+        # A chunked read returns empty only after the final chunk and trailers.
+        expected_empty = registration.registered_bytes == 0 and (length == 0 or response.chunked)
+        if _looks_like_html(data) or (not data and not expected_empty):
             return "unexpectedContent", None, None
         return "readable", None, None
 
@@ -277,8 +325,9 @@ class DownloadChecks:
         prefix = bytearray()
         while length is None or transfer.bytes_received < length:
             remaining = cap - transfer.bytes_received
-            if not remaining:
-                # With no Content-Length, an extra read could exceed the cap.
+            if remaining <= 0:
+                if remaining == 0 and response.chunked and response.read_chunk_end():
+                    break
                 return "incompleteTransfer", limit_reason, None
             chunk = self._read(response, remaining if length is None else min(
                 remaining, length - transfer.bytes_received), transfer)
