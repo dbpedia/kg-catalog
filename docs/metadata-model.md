@@ -76,6 +76,8 @@ An unchanged maintainer keeps its RDF node even when it has external annotations
 
 These are operational flags, not proofs that a complete dataset is healthy or downloadable by every client. A successful HEAD does not verify content integrity.
 
+See [distribution monitoring](distribution-monitoring.md) for the separate MOSS observation model.
+
 ## Example
 
 ```yaml

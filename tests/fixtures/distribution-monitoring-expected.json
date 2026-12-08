@@ -1,0 +1,62 @@
+{
+  "group": "https://databus.dbpedia.org/knowledge-graph-catalog/monitoring-fixture-issue-115",
+  "latest": {
+    "https://kg-catalog.dbpedia.org/ns/monitoring#latestAccess": {
+      "id": "urn:uuid:f59c839a-fe31-5fd2-b4b6-657c65842c7a",
+      "checkedAt": "2026-11-27T12:00:00+00:00",
+      "outcome": "https://kg-catalog.dbpedia.org/ns/monitoring#readable"
+    },
+    "https://kg-catalog.dbpedia.org/ns/monitoring#latestIntegrity": {
+      "id": "urn:uuid:ae010356-601b-59dc-815d-0fe3f3619ed9",
+      "checkedAt": "2026-11-28T12:00:00+00:00",
+      "outcome": "https://kg-catalog.dbpedia.org/ns/monitoring#timeout"
+    },
+    "https://kg-catalog.dbpedia.org/ns/monitoring#lastComparison": {
+      "id": "urn:uuid:9f61cc47-b3fe-5bd3-91f1-8a625a531fcd",
+      "checkedAt": "2026-11-23T12:00:00+00:00",
+      "outcome": "https://kg-catalog.dbpedia.org/ns/monitoring#match"
+    }
+  },
+  "history": [
+    {
+      "id": "urn:uuid:1ec5eb60-2ab5-50a3-913f-e219deff4e69",
+      "type": "https://kg-catalog.dbpedia.org/ns/monitoring#Skip",
+      "kind": "https://kg-catalog.dbpedia.org/ns/monitoring#integrity",
+      "checkTime": null,
+      "decisionTime": "2026-11-29T12:00:00+00:00",
+      "outcome": null
+    },
+    {
+      "id": "urn:uuid:6bc5e078-c8bf-5e26-a8f7-0ad91711bbde",
+      "type": "https://kg-catalog.dbpedia.org/ns/monitoring#Check",
+      "kind": "https://kg-catalog.dbpedia.org/ns/monitoring#access",
+      "checkTime": "2026-11-22T12:00:00+00:00",
+      "decisionTime": null,
+      "outcome": "https://kg-catalog.dbpedia.org/ns/monitoring#readable"
+    },
+    {
+      "id": "urn:uuid:9f61cc47-b3fe-5bd3-91f1-8a625a531fcd",
+      "type": "https://kg-catalog.dbpedia.org/ns/monitoring#Check",
+      "kind": "https://kg-catalog.dbpedia.org/ns/monitoring#integrity",
+      "checkTime": "2026-11-23T12:00:00+00:00",
+      "decisionTime": null,
+      "outcome": "https://kg-catalog.dbpedia.org/ns/monitoring#match"
+    },
+    {
+      "id": "urn:uuid:ae010356-601b-59dc-815d-0fe3f3619ed9",
+      "type": "https://kg-catalog.dbpedia.org/ns/monitoring#Check",
+      "kind": "https://kg-catalog.dbpedia.org/ns/monitoring#integrity",
+      "checkTime": "2026-11-28T12:00:00+00:00",
+      "decisionTime": null,
+      "outcome": "https://kg-catalog.dbpedia.org/ns/monitoring#timeout"
+    },
+    {
+      "id": "urn:uuid:f59c839a-fe31-5fd2-b4b6-657c65842c7a",
+      "type": "https://kg-catalog.dbpedia.org/ns/monitoring#Check",
+      "kind": "https://kg-catalog.dbpedia.org/ns/monitoring#access",
+      "checkTime": "2026-11-27T12:00:00+00:00",
+      "decisionTime": null,
+      "outcome": "https://kg-catalog.dbpedia.org/ns/monitoring#readable"
+    }
+  ]
+}
