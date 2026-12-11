@@ -51,6 +51,27 @@ class FollowupTests(unittest.TestCase):
         api.responses[("pulls/16/reviews", True)][1][0]["user"] = None
         self.assertIn("maintainer-evidence", {g["area"] for g in reader.collect(api, "pr-review", 16)["gaps"]})
 
+    def test_cross_reference_without_repository_identity_holds_decisions(self):
+        for repository_fields in ({}, {"repository_url": None}):
+            with self.subTest(repository_fields=repository_fields):
+                api = self.api()
+                event = api.responses[("issues/16/timeline", True)][0][1]
+                event["source"] = {"issue": {"number": 15, **repository_fields}}
+                result = reader.collect(api, "pr-review", 16)
+                self.assertEqual(result["data"]["timeline"][1]["source"], {"repository": None, "number": None})
+                self.assertIn("relationships", {gap["area"] for gap in result["gaps"]})
+
+    def test_review_request_removed_without_actor_holds_decisions(self):
+        for actor_fields in ({}, {"actor": None}):
+            with self.subTest(actor_fields=actor_fields):
+                api = self.api()
+                events = api.responses[("issues/16/timeline", True)][0]
+                events.append({"event": "review_request_removed", "created_at": "now",
+                               "requested_reviewer": ACTOR, **actor_fields})
+                result = reader.collect(api, "pr-review", 16)
+                self.assertIsNone(result["data"]["timeline"][-1]["actor"])
+                self.assertIn("maintainer-evidence", {gap["area"] for gap in result["gaps"]})
+
     def test_numeric_links_verified_once_unquoted_and_ambiguity(self):
         api = reader.GitHub()
         raw = b'HTTP/1.1 200 OK\nLink: <https://api.github.com/repositories/8/labels?per_page=100&page=2>; rel=next\n\n[]'

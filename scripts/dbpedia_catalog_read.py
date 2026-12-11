@@ -674,8 +674,13 @@ def issue_details(api, number):
 
 
 
+DECISION_EVENTS = {"review_requested", "review_request_removed", "review_dismissed", "labeled", "unlabeled"}
+
+
 def timeline_event(event):
-    required(event, ("event", "actor", "created_at"))
+    required(event, ("event", "created_at"))
+    if event["event"] not in DECISION_EVENTS:
+        required(event, ("actor",))
     if event["event"] in {"labeled", "unlabeled"}:
         required(event, ("label",))
         required(event["label"], ("name",))
@@ -687,7 +692,7 @@ def timeline_event(event):
     if event["event"] in {"review_requested", "review_request_removed"}:
         if not event.get("requested_reviewer") and not event.get("requested_team"):
             raise ReadError("Reviewer request target is missing.")
-    result = {**pick(event, "id", "event", "created_at", "commit_id"), "actor": account_summary(event["actor"])}
+    result = {**pick(event, "id", "event", "created_at", "commit_id"), "actor": account_summary(event.get("actor"))}
     for key in ("label", "requested_reviewer", "requested_team", "dismissed_review"):
         if key in event:
             if key == "label":
@@ -697,9 +702,17 @@ def timeline_event(event):
             else:
                 result[key] = pick(event[key], "id", "login", "type", "slug") if event[key] else None
     if event["event"] == "cross-referenced":
-        issue = event.get("source", {}).get("issue", {})
-        backend = issue.get("repository_url") == "https://api.github.com/" + ROOT
-        result["source"] = {"repository": BACKEND if backend else "external", "number": issue.get("number") if backend else None}
+        issue = ((event.get("source") or {}).get("issue") or {})
+        repository_url = issue.get("repository_url")
+        repository = None
+        if isinstance(repository_url, str):
+            repository = re.fullmatch(r"https://api\.github\.com/repos/([\w.-]+/[\w.-]+)", repository_url, re.ASCII)
+        if repository and repository[1].lower() == BACKEND:
+            result["source"] = {"repository": BACKEND, "number": issue.get("number")}
+        elif repository:
+            result["source"] = {"repository": "external", "number": None}
+        else:
+            result["source"] = {"repository": None, "number": None}
     return result
 
 def discussion(api, number, issue_comments, review_comments=None):
@@ -715,6 +728,10 @@ def discussion(api, number, issue_comments, review_comments=None):
                 events.append(timeline_event(event))
     result = {"comments": [comment_summary(comment) for comment in comments], "timeline": events}
     gaps = []
+    if any(event["event"] == "cross-referenced" and event["source"]["repository"] is None for event in events):
+        gaps.append({"area": "relationships", "reason": "Cross-reference repository unavailable. Hold dependent decisions."})
+    if any(event["event"] in DECISION_EVENTS and event["actor"] is None for event in events):
+        gaps.append({"area": "maintainer-evidence", "reason": "Timeline decision actor unavailable. Hold dependent decisions."})
     if any(comment["user"] is None for comment in comments):
         gaps.append({"area": "maintainer-evidence", "reason": "Discussion author unavailable. Hold dependent decisions."})
     if len(comments) != issue_comments:

@@ -54,7 +54,8 @@ def discussion_responses():
         ("issues/16/comments", True): [[{"id": 1, "user": ACTOR, "body": MALICIOUS}]],
         ("issues/16/timeline", True): [[
             {"id": 5, "event": "unlabeled", "label": {"name": "status: needs-review"}},
-            {"id": 6, "event": "cross-referenced", "source": {"issue": {"number": 15}}},
+            {"id": 6, "event": "cross-referenced",
+             "source": {"issue": {"number": 15, "repository_url": "https://api.github.com/repos/" + BACKEND}}},
             {"id": 3, "event": "reviewed"},
         ]],
         ("pulls/16/comments", True): [[{"id": 2, "user": ACTOR, "body": "Inline", "commit_id": HEAD}]],
