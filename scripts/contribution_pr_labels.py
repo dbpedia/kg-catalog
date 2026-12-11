@@ -121,10 +121,20 @@ def complete_patch(file):
             and sum(line.startswith("-") for line in lines) == file["deletions"])
 
 
+def main_tip(api):
+    ref = api("GET", f"repos/{REPOSITORY}/git/ref/heads/main")
+    target = ref["object"]
+    if (ref["ref"] != "refs/heads/main" or target["type"] != "commit"
+            or not re.fullmatch(r"[a-f0-9]{40}", target["sha"])):
+        raise GateError("GitHub did not return the live main branch revision.")
+    return target["sha"]
+
+
 def read_evidence(api, number, names):
     pulls = f"repos/{REPOSITORY}/pulls/{number}"
     issues = f"repos/{REPOSITORY}/issues/{number}"
     pr = pr_state(api("GET", pulls), number)
+    base_tip_sha = main_tip(api)
     viewer = api("GET", "user")["id"]
     inventory = api("GET", f"repos/{REPOSITORY}/labels?per_page=100", pages=True)
     label_ids = {label["name"]: label["node_id"] for label in inventory
@@ -140,15 +150,16 @@ def read_evidence(api, number, names):
     reviews = api("GET", f"{pulls}/reviews?per_page=100", pages=True)
     timeline = api("GET", f"{issues}/timeline?per_page=100", pages=True)
     fresh = pr_state(api("GET", pulls), number)
-    if fresh != pr:
-        raise GateError("The PR changed while gathering evidence. Run triage again.")
+    if fresh != pr or main_tip(api) != base_tip_sha:
+        raise GateError("The PR or its base branch changed while gathering evidence. Run triage again.")
     # Keep timeline records with queue or classification context. Fetch canonical
     # comment/review bodies from the dedicated endpoints above.
     events = [event for event in timeline if event["event"] not in {
         "committed", "commented", "reviewed",
     }]
     return {
-        "repository": REPOSITORY, "actor_id": viewer, "pr": pr, "requested": sorted(names),
+        "repository": REPOSITORY, "actor_id": viewer, "pr": pr, "base_tip_sha": base_tip_sha,
+        "requested": sorted(names),
         "label_ids": label_ids, "files": files, "comments": comments, "review_comments": review_comments,
         "reviews": reviews, "timeline": events,
     }

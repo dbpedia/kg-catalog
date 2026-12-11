@@ -47,6 +47,7 @@ class MockGitHub:
             "user": CONTRIBUTOR, "author_association": "CONTRIBUTOR", "labels": [],
             "requested_teams": [], "requested_reviewers": [], "changed_files": 1,
         }
+        self.base_tip = BASE
         self.files = [{
             "filename": "scripts/example.py", "status": "modified", "additions": 1, "deletions": 1,
             "patch": "@@ -1 +1 @@\n-old\n+new",
@@ -86,6 +87,8 @@ class MockGitHub:
             raise AssertionError((method, endpoint))
         if endpoint == self.fail_endpoint:
             raise labels.GateError("GitHub read failed.")
+        if endpoint == f"{REPO_PATH}/git/ref/heads/main":
+            return {"ref": "refs/heads/main", "object": {"type": "commit", "sha": self.base_tip}}
         if endpoint == "user":
             return {"id": OPERATOR_ID}
         if endpoint == f"{REPO_PATH}/pulls/{NUMBER}":
@@ -177,6 +180,15 @@ class ContributionPRLabelsTest(unittest.TestCase):
                 self.github.pr[side]["sha"] = CHANGED
                 with self.assertRaisesRegex(labels.GateError, "reviewed evidence has changed"):
                     self.add("bug", digest=digest)
+        self.assertEqual(self.github.writes, [])
+
+    def test_live_main_tip_advance_rejects_plan_when_pr_base_sha_is_unchanged(self):
+        plan = self.plan("bug")
+        self.assertEqual(plan["evidence"]["base_tip_sha"], BASE)
+        self.github.base_tip = CHANGED
+        self.assertEqual(self.github.pr["base"]["sha"], BASE)
+        with self.assertRaisesRegex(labels.GateError, "reviewed evidence has changed"):
+            self.add("bug", digest=plan["digest"])
         self.assertEqual(self.github.writes, [])
 
     def test_same_second_title_and_body_edits_reject_old_plan(self):
@@ -344,6 +356,7 @@ class ContributionPRLabelsTest(unittest.TestCase):
             lambda gh: gh.pr.update(draft=True),
             lambda gh: gh.comments.append(comment("Please hold labels.")),
             lambda gh: gh.pr["base"].update(sha=CHANGED),
+            lambda gh: setattr(gh, "base_tip", CHANGED),
             lambda gh: gh.pr["labels"].append(entry("done")),
             lambda gh: next(label for label in gh.inventory if label["name"] == "bug").update(node_id="new"),
         )
