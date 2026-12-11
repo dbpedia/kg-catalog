@@ -2,6 +2,8 @@
 """Fixed read-only requests for the DBpedia KG Catalog checkouts."""
 
 import base64
+from contextlib import contextmanager
+import fcntl
 import hashlib
 import json
 import os
@@ -13,8 +15,6 @@ import stat
 import subprocess
 import sys
 import time
-import termios
-import select
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit, parse_qs
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
@@ -266,7 +266,7 @@ def authorize(action, directory, config):
 POLICY_PATHS = (
     "AGENTS.md", ".agents/skills/contribution-manager", "scripts/dbpedia_catalog_read.py",
     "docs/operations.md", "docs/contribution-github-reads.md", "docs/contribution-pr-labels.md",
-    "docs/examples/contribution-triage.rules", "docs/examples/receive-triage.js",
+    "docs/examples/contribution-triage.rules",
 )
 
 
@@ -866,11 +866,9 @@ def path_history(api, files):
 
 def collect_checked(api, action, number):
     if action == "scan":
-        started = time.time_ns()
         prs = inventory(api, "open-prs")
         labels = inventory(api, "labels")
-        return {"data": {"prs": prs, "labels": labels}, "gaps": [],
-                "scan_id": os.urandom(16).hex(), "acquired_start": started, "acquired_end": time.time_ns()}
+        return {"data": {"prs": prs, "labels": labels}, "gaps": []}
     if action in INVENTORIES:
         return {"data": inventory(api, action), "gaps": []}
     if action == "issue-context":
@@ -911,7 +909,7 @@ def collect_checked(api, action, number):
 
 
 
-def collect(api, action, number):
+def collect(api, action, number, capture_id=None):
     started = time.time_ns()
     try:
         result = collect_checked(api, action, number)
@@ -919,10 +917,11 @@ def collect(api, action, number):
         # Never turn invalid records into an apparent absence of decisions.
         reason = str(error) if isinstance(error, ReadError) else "Required evidence shape is invalid."
         result = {"data": None, "gaps": [{"area": action, "reason": reason}]}
-    if action in NUMBERED_READS:
-        result.update(capture_id=os.urandom(16).hex(), acquired_start=started, acquired_end=time.time_ns())
-        if (result.get("data") or {}).get("pr", {}).get("classification_gaps"):
-            result["gaps"].append({"area": "classification", "reason": "Incomplete contributor provenance"})
+    result.update(capture_id=capture_id or os.urandom(16).hex(), acquired_start=started, acquired_end=time.time_ns())
+    if action == "scan":
+        result["scan_id"] = result["capture_id"]
+    if action in NUMBERED_READS and (result.get("data") or {}).get("pr", {}).get("classification_gaps"):
+        result["gaps"].append({"area": "classification", "reason": "Incomplete contributor provenance"})
     return result
 
 
@@ -942,34 +941,84 @@ def encoded_record(action, number, result):
 
 
 
-CHUNK_BYTES = 8192
+CAPTURE_DIRECTORY = "dbpedia-catalog-captures"
+CAPTURE_ENTRY = re.compile(r"[a-f0-9]{32}\.(?:pending|frame)")
+CAPTURE_LIMIT = 128
+CAPTURE_TTL = 15 * 60
 
 
-def stream_capture(frame):
-    # One process owns the immutable frame. Acknowledgements release one chunk.
-    data = frame.encode("ascii")
-    capture = hashlib.sha256(data).hexdigest()
-    old_terminal = None
-    if sys.stdin.isatty():
-        old_terminal = termios.tcgetattr(sys.stdin)
-        quiet = termios.tcgetattr(sys.stdin)
-        quiet[3] &= ~termios.ECHO
-        termios.tcsetattr(sys.stdin, termios.TCSANOW, quiet)
+@contextmanager
+def capture_directory():
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    parent = os.open(CODEX, flags)
     try:
-        count = (len(data) + CHUNK_BYTES - 1) // CHUNK_BYTES
-        for index in range(count):
-            chunk = data[index * CHUNK_BYTES:(index + 1) * CHUNK_BYTES]
-            packet = {"capture": capture, "index": index, "count": count, "bytes": len(data),
-                      "sha256": hashlib.sha256(chunk).hexdigest(), "data": base64.b64encode(chunk).decode("ascii")}
-            print(json.dumps(packet, separators=(",", ":")), flush=True)
-            if not select.select([sys.stdin], [], [], 30)[0]:
-                raise ReadError("Capture acknowledgement timed out.")
-            if os.read(sys.stdin.fileno(), 128) != "ack {} {}\n".format(capture, index).encode("ascii"):
-                raise ReadError("Invalid capture acknowledgement.")
-        print(json.dumps({"complete": capture, "count": count}), flush=True)
+        info = os.fstat(parent)
+        if info.st_uid != os.getuid() or info.st_mode & 0o022:
+            raise ReadError("Untrusted capture directory parent.")
+        try:
+            os.mkdir(CAPTURE_DIRECTORY, 0o700, dir_fd=parent)
+        except FileExistsError:
+            pass
+        directory = os.open(CAPTURE_DIRECTORY, flags, dir_fd=parent)
     finally:
-        if old_terminal is not None:
-            termios.tcsetattr(sys.stdin, termios.TCSANOW, old_terminal)
+        os.close(parent)
+    try:
+        info = os.fstat(directory)
+        if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700:
+            raise ReadError("Capture directory must be private and operator-owned.")
+        yield directory
+    finally:
+        os.close(directory)
+
+
+def capture_read(action, number):
+    capture_id = os.urandom(16).hex()
+    pending = capture_id + ".pending"
+    with capture_directory() as directory:
+        # Reservations count against retention even while collection runs.
+        fcntl.flock(directory, fcntl.LOCK_EX)
+        try:
+            count = 0
+            cutoff = time.time() - CAPTURE_TTL
+            with os.scandir(directory) as entries:
+                for entry in entries:
+                    if not CAPTURE_ENTRY.fullmatch(entry.name):
+                        continue
+                    info = entry.stat(follow_symlinks=False)
+                    if stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid() and info.st_mtime < cutoff:
+                        os.unlink(entry.name, dir_fd=directory)
+                    else:
+                        count += 1
+            if count >= CAPTURE_LIMIT:
+                raise ReadError("Capture directory is full. Wait for older captures to expire.")
+            try:
+                os.stat(capture_id + ".frame", dir_fd=directory, follow_symlinks=False)
+            except FileNotFoundError:
+                pass
+            else:
+                raise ReadError("Capture identifier already exists.")
+            descriptor = os.open(pending, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                                 0o600, dir_fd=directory)
+        finally:
+            fcntl.flock(directory, fcntl.LOCK_UN)
+        try:
+            with os.fdopen(descriptor, "wb") as target:
+                print(json.dumps({"capture_id": capture_id}), flush=True)
+                frame = encoded_record(action, number, collect(GitHub(), action, number, capture_id))
+                target.write(frame.encode("ascii"))
+            fcntl.flock(directory, fcntl.LOCK_EX)
+            # Publish the completed file atomically without replacing an existing entry.
+            os.link(pending, capture_id + ".frame", src_dir_fd=directory, dst_dir_fd=directory,
+                    follow_symlinks=False)
+        finally:
+            fcntl.flock(directory, fcntl.LOCK_EX)
+            try:
+                os.unlink(pending, dir_fd=directory)
+            except FileNotFoundError:
+                pass
+            finally:
+                fcntl.flock(directory, fcntl.LOCK_UN)
+
 
 def main(arguments):
     try:
@@ -988,7 +1037,7 @@ def main(arguments):
         if action == "preflight":
             print("Trusted checkout policy verified. Start a fresh Codex session here.")
             return 0
-        stream_capture(encoded_record(action, operand, collect(GitHub(), action, operand)))
+        capture_read(action, operand)
         return 0
     except ReadError as error:
         print(str(error), file=sys.stderr)

@@ -4,6 +4,9 @@ import argparse
 import fcntl
 import hashlib
 import json
+import os
+import pwd
+import stat
 import re
 from pathlib import Path
 import tempfile
@@ -18,14 +21,56 @@ OPERATIONS = ("scan", "open-prs", "labels", "closed-prs", "pr-evidence", "pr-cha
               "catalog-context", "path-history")
 
 
-def read_result(path, repository, operation, number=None, expected_capture=None):
-    with path.open("rb") as source:
-        raw = source.read(MAX_FRAME_BYTES + 1)
+CAPTURE_DIRECTORY = Path(pwd.getpwuid(os.getuid()).pw_dir).resolve() / ".codex/dbpedia-catalog-captures"
+CAPTURE_ID = re.compile(r"[a-f0-9]{32}")
+CAPTURE_WAIT_SECONDS = 120
+
+
+def read_capture(capture_id, wait=False):
+    if not CAPTURE_ID.fullmatch(capture_id or ""):
+        raise ValueError("invalid capture receipt")
+    deadline = time.monotonic() + (CAPTURE_WAIT_SECONDS if wait else 0)
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    parent = os.open(CAPTURE_DIRECTORY.parent, flags)
+    try:
+        info = os.fstat(parent)
+        if info.st_uid != os.getuid() or info.st_mode & 0o022:
+            raise ValueError("untrusted capture directory parent")
+        directory = os.open(CAPTURE_DIRECTORY.name, flags, dir_fd=parent)
+    finally:
+        os.close(parent)
+    try:
+        info = os.fstat(directory)
+        if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700:
+            raise ValueError("untrusted capture directory")
+        while True:
+            try:
+                descriptor = os.open(capture_id + ".frame", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
+                                     dir_fd=directory)
+                break
+            except FileNotFoundError:
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.2)
+        with os.fdopen(descriptor, "rb") as source:
+            info = os.fstat(source.fileno())
+            if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o600:
+                raise ValueError("untrusted capture file")
+            return source.read(MAX_FRAME_BYTES + 1)
+    finally:
+        os.close(directory)
+
+
+def read_result(path, repository, operation, number=None, expected_capture=None, *, wait=False):
+    if path is None:
+        raw = read_capture(expected_capture, wait)
+    else:
+        with path.open("rb") as source:
+            raw = source.read(MAX_FRAME_BYTES + 1)
     if len(raw) > MAX_FRAME_BYTES:
         raise ValueError("read result exceeds the size limit")
     header, separator, body = raw.partition(b"\n")
     match = FRAME.fullmatch(header)
-    # Some tool transports strip the final newline from stdout.
     if body.endswith(b"\n"):
         body = body[:-1]
     if (not separator or not match or len(body) != int(match[1])
@@ -36,19 +81,21 @@ def read_result(path, repository, operation, number=None, expected_capture=None)
             or record["operation"] != operation or record["number"] != number
             or "data" not in record or not isinstance(record["gaps"], list)):
         raise ValueError("read result does not match the requested repository or operation")
-    if operation in ("pr-evidence", "pr-changes", "pr-review", "issue-context", "catalog-context", "path-history"):
-        if (not re.fullmatch(r"[a-f0-9]{32}", record.get("capture_id", ""))
+    if path is None or operation in ("pr-evidence", "pr-changes", "pr-review", "issue-context", "catalog-context", "path-history"):
+        if (not CAPTURE_ID.fullmatch(record.get("capture_id", ""))
                 or type(record.get("acquired_start")) is not int or type(record.get("acquired_end")) is not int
                 or not 0 < record["acquired_start"] <= record["acquired_end"]):
             raise ValueError("missing acquisition evidence")
         fresh_scan(record)
         if expected_capture is None or expected_capture != record["capture_id"]:
-            raise ValueError("numbered evidence requires the expected capture identity")
+            raise ValueError("evidence does not match the capture receipt")
+        if path is None and operation == "scan" and record["scan_id"] != expected_capture:
+            raise ValueError("scan does not match the capture receipt")
     return record
 
 
-def inventories(scan_path, repository):
-    scan = read_result(scan_path, repository, "scan")
+def inventories(scan_path, repository, capture_id=None, *, wait=False):
+    scan = read_result(scan_path, repository, "scan", expected_capture=capture_id, wait=wait)
     if scan["gaps"]:
         raise ValueError("required inventories are incomplete")
     if (not re.fullmatch(r"[a-f0-9]{32}", scan["scan_id"])
@@ -74,17 +121,17 @@ def fresh_scan(scan, previous=None):
         raise ValueError("scan was already recorded or predates the checkpoint")
 
 
-def record_scan(scan_path, repository, record=False):
+def record_scan(scan_path, repository, record=False, *, capture_id=None, wait=False):
     # Re-open and verify inside the lock. A failure leaves the checkpoint intact.
     if not record:
-        current, scan = inventories(scan_path, repository)
+        current, scan = inventories(scan_path, repository, capture_id, wait=wait)
         previous, invalid = load(CHECKPOINT, repository)
         fresh_scan(scan, previous)
         return {**activity(current, previous), "invalid_checkpoint": invalid}
     CHECKPOINT.parent.mkdir(exist_ok=True)
     with CHECKPOINT.with_suffix(".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        current, scan = inventories(scan_path, repository)
+        current, scan = inventories(scan_path, repository, capture_id)
         previous, invalid = load(CHECKPOINT, repository)
         fresh_scan(scan, previous)
         changes = {**activity(current, previous), "invalid_checkpoint": invalid}
@@ -194,26 +241,31 @@ def compare(checkpoint, current, started, record=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("snapshot", type=Path, help="captured helper stdout")
+    parser.add_argument("snapshot", nargs="?", type=Path, help="local evidence fixture path")
     parser.add_argument("--repo", required=True, help="expected OWNER/REPO")
 
 
     parser.add_argument("--record", action="store_true", help="save a completed scan in the checkout")
     parser.add_argument("--verify-read", choices=OPERATIONS, help="verify one capture without updating the checkpoint")
-    parser.add_argument("--capture-id", help="expected fresh numbered capture identity")
+    parser.add_argument("--capture-id", help="receipt from the trusted helper")
+    parser.add_argument("--wait", action="store_true", help="wait for a receipt to be published in the fixed directory")
     parser.add_argument("--number", type=int, help="expected PR or issue number in a numbered capture")
     args = parser.parse_args()
+    if args.snapshot is None and not CAPTURE_ID.fullmatch(args.capture_id or ""):
+        parser.error("provide a trusted helper capture ID")
+    if args.wait and (args.record or args.snapshot is not None):
+        parser.error("--wait is for initial verification of a capture receipt")
     repository = args.repo.lower()
     try:
         if args.verify_read:
             if args.record:
                 parser.error("--verify-read takes only a capture and its expected identity")
-            record = read_result(args.snapshot, repository, args.verify_read, args.number, args.capture_id)
+            record = read_result(args.snapshot, repository, args.verify_read, args.number, args.capture_id, wait=args.wait)
             result = {"verified_transport": True, "gap_count": len(record["gaps"]), "gaps": record["gaps"][:10]}
         else:
             if args.number is not None:
                 parser.error("scan capture takes no number")
-            result = record_scan(args.snapshot, repository, args.record)
+            result = record_scan(args.snapshot, repository, args.record, capture_id=args.capture_id, wait=args.wait)
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         parser.exit(1, "Could not verify the trusted read or compare the triage checkpoint.\n")
     print(json.dumps(result, indent=2))
