@@ -34,6 +34,24 @@ Primary maintenance activities are validating contributions, reviewing PRs, chec
 
 A green GitHub Action does not guarantee that all external KGs are downloadable. Particularly, the daily update driver catches and logs individual KG script failures without necessarily failing the job.
 
+## Triaging community pull requests
+
+Prepare a dedicated backend checkout **before starting Codex**. The operator should obtain the exact commit from a maintainer approval, verify that it came from the trusted `dbpedia/kg-catalog` repository, and create a fresh detached worktree from that commit. Run these commands from a trusted backend clone, with `TRIAGE_DIR` set to a new directory under a trusted parent outside any contributor worktree.
+
+```sh
+git worktree add --detach "$TRIAGE_DIR" "$APPROVED_COMMIT"
+git -C "$TRIAGE_DIR" rev-parse HEAD
+git -C "$TRIAGE_DIR" status --porcelain --untracked-files=all --ignored
+```
+
+Confirm HEAD matches the approved full SHA and the fresh checkout status output is empty. Use a trusted Codex profile and trusted parent directories. Check for local or inherited instruction overrides, alternate Skill copies, and symlinks in the config, Skill, and policy paths. Start a new Codex session rooted at the approved checkout. Keep that checkout pinned and dedicated to triage, with the checkpoint as its routine local change. Read community branches and PRs through GitHub as data. Use the approved checkout for Skill instructions, policy, references and scripts.
+
+Invoke `$contribution-manager triage` for routine dry runs. The report covers contribution types, review needs, sensitive changes, overlap, and proposed labels. Repeat from the same trusted checkout to compare against the locally recorded complete scan. A fresh worktree starts with a fresh baseline.
+
+For approved live additions, use `$contribution-manager triage --apply`, a separately reviewed plan-capable [PR label helper](contribution-pr-labels.md), and one-time approval for each exact write. When the plan requires an operator decision on comments, confirm the exact plan digest after reviewing their context. A missing or older helper leaves the operational session in dry-run mode.
+
+Develop and test the Skill in a separate feature checkout with fixtures and mocked writes. Review changes there before approving a revision for an operational checkout. Use the development checkout only for development, validation, and offline behavior exercises.
+
 ## Checking registered volume
 
 From the repository root, run `python3 -m unittest discover -s tests -v` with requests, rdflib and PyYAML installed. For a live read-only check use `python3 scripts/update_kg_sizes.py --dry-run`. It prints selected version IRIs, individual sizes, the catalog sum, metadata coverage and one-byte review candidates. It requires access to Databus and no MOSS credentials.
