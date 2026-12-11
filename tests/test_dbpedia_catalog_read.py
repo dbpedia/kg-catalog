@@ -276,7 +276,7 @@ class InventoryTest(unittest.TestCase):
         with patch.object(reader, "authorize"), patch.object(reader, "load_config"), patch.object(
             reader, "bounded_stdout", side_effect=reader.ReadError("later page failed")
         ), contextlib.redirect_stdout(io.StringIO()) as stdout, contextlib.redirect_stderr(io.StringIO()):
-            with patch.object(reader, "stream_capture", side_effect=reader.ReadError("later page failed")):
+            with patch.object(reader, "capture_read", side_effect=reader.ReadError("later page failed")):
                 self.assertEqual(reader.main(["github-read", "backend", "labels"]), 1)
         self.assertEqual(stdout.getvalue(), "")
 

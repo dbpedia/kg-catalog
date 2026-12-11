@@ -1,7 +1,9 @@
-import copy
-import hashlib
+from contextlib import redirect_stdout
 import importlib.util
+import io
 import json
+import os
+import stat
 from pathlib import Path
 import tempfile
 import time
@@ -19,33 +21,144 @@ def module(name, path):
 
 
 reader = module("transfer_reader", "scripts/dbpedia_catalog_read.py")
-receiver = module("receiver", ".agents/skills/contribution-manager/scripts/receive_capture.py")
 queue = module("queue", ".agents/skills/contribution-manager/scripts/queue_snapshot.py")
 
 
-def packets(data):
-    digest = hashlib.sha256(data).hexdigest()
-    import base64
-    chunks = [data[i:i + 2048] for i in range(0, len(data), 2048)]
-    values = [{"capture": digest, "index": i, "count": len(chunks), "bytes": len(data),
-               "sha256": hashlib.sha256(chunk).hexdigest(), "data": base64.b64encode(chunk).decode()}
-              for i, chunk in enumerate(chunks)]
-    return values + [{"complete": digest, "count": len(chunks)}]
-
-
 class TransferTests(unittest.TestCase):
-    def test_missing_duplicate_reordered_mixed_and_truncated_packets(self):
-        data = b"x" * 8000
-        valid = packets(data)
-        self.assertEqual(receiver.assemble(map(json.dumps, valid)), data)
-        mixed = copy.deepcopy(valid)
-        mixed[1]["capture"] = "0" * 64
-        damaged = copy.deepcopy(valid)
-        damaged[0]["data"] = damaged[0]["data"][:-4]
-        for values in (valid[:-1], valid[1:], [valid[1], valid[0], *valid[2:]],
-                       [valid[0], *valid], mixed, damaged):
-            with self.subTest(values=values[-1]), self.assertRaises(ValueError):
-                receiver.assemble(map(json.dumps, values))
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.directory = self.root / reader.CAPTURE_DIRECTORY
+        for target, name, value in ((reader, "CODEX", self.root),
+                                    (queue, "CAPTURE_DIRECTORY", self.directory)):
+            override = patch.object(target, name, value)
+            override.start()
+            self.addCleanup(override.stop)
+
+    def publish(self, payload=None):
+        output = io.StringIO()
+        with patch.object(reader, "collect", side_effect=payload or self.evidence), redirect_stdout(output):
+            reader.capture_read("pr-review", 16)
+        receipt = json.loads(output.getvalue())
+        self.assertEqual(set(receipt), {"capture_id"})
+        return receipt["capture_id"]
+
+    def evidence(self, api, operation, number, capture_id):
+        self.assertFalse((self.directory / (capture_id + ".frame")).exists())
+        now = time.time_ns()
+        return {"capture_id": capture_id, "acquired_start": now, "acquired_end": now,
+                "data": {"fixture": "x" * (208 * 1024)}, "gaps": []}
+
+    def test_large_capture_verified_without_acknowledgements(self):
+        receipt = self.publish()
+        frame = self.directory / (receipt + ".frame")
+        self.assertGreaterEqual(frame.stat().st_size, 208 * 1024)
+        self.assertEqual(stat.S_IMODE(self.directory.stat().st_mode), 0o700)
+        self.assertEqual(stat.S_IMODE(frame.stat().st_mode), 0o600)
+        self.assertEqual(list(self.directory.iterdir()), [frame])
+        result = queue.read_result(None, reader.BACKEND, "pr-review", 16, receipt)
+        self.assertEqual(result["data"]["fixture"], "x" * (208 * 1024))
+        for bad in (frame.read_bytes()[:-10], frame.read_bytes().replace(b"xxx", b"yxx", 1)):
+            frame.write_bytes(bad)
+            with self.assertRaises(ValueError):
+                queue.read_result(None, reader.BACKEND, "pr-review", 16, receipt)
+
+    def test_pending_or_failed_capture_is_never_readable_as_complete(self):
+        def fail(api, operation, number, capture_id):
+            self.assertTrue((self.directory / (capture_id + ".pending")).is_file())
+            with self.assertRaises(FileNotFoundError):
+                queue.read_result(None, reader.BACKEND, operation, number, capture_id)
+            raise reader.ReadError("collection interrupted")
+        with self.assertRaises(reader.ReadError):
+            self.publish(fail)
+        self.assertEqual(list(self.directory.iterdir()), [])
+
+    def test_rejects_directory_symlink_and_insecure_mode_before_collection(self):
+        elsewhere = self.root / "elsewhere"
+        elsewhere.mkdir()
+        self.directory.symlink_to(elsewhere)
+        with patch.object(reader, "collect") as collect, self.assertRaises(OSError):
+            reader.capture_read("scan", None)
+        collect.assert_not_called()
+        self.assertEqual(list(elsewhere.iterdir()), [])
+        self.directory.unlink()
+        self.directory.mkdir(mode=0o755)
+        with self.assertRaises(reader.ReadError):
+            reader.capture_read("scan", None)
+
+    def test_exclusive_publication_rejects_existing_file_and_symlinks(self):
+        self.directory.mkdir(mode=0o700)
+        victim = self.root / "victim"
+        victim.write_bytes(b"untouched")
+        receipt = "a" * 32
+        frame = self.directory / (receipt + ".frame")
+        pending = self.directory / (receipt + ".pending")
+        pending.symlink_to(victim)
+        with patch.object(reader.os, "urandom", return_value=bytes.fromhex(receipt)):
+            with self.assertRaises(FileExistsError):
+                self.publish()
+            pending.unlink()
+            frame.symlink_to(victim)
+            with self.assertRaises(reader.ReadError):
+                self.publish()
+            frame.unlink()
+
+            def race(*args):
+                result = self.evidence(*args)
+                frame.symlink_to(victim)
+                return result
+
+            with self.assertRaises(FileExistsError):
+                self.publish(race)
+        with self.assertRaises(OSError):
+            queue.read_result(None, reader.BACKEND, "pr-review", 16, receipt)
+        with self.assertRaises(ValueError):
+            queue.read_capture("../victim")
+        self.assertTrue(frame.is_symlink())
+        self.assertFalse(pending.exists())
+        self.assertEqual(victim.read_bytes(), b"untouched")
+
+    def test_retention_reclaims_only_expired_managed_files_and_caps_reservations(self):
+        self.directory.mkdir(mode=0o700)
+        expired = self.directory / ("a" * 32 + ".pending")
+        expired.write_text("partial")
+        unrelated = self.directory / "unrelated"
+        unrelated.write_text("keep")
+        past = time.time() - reader.CAPTURE_TTL - 10
+        os.utime(expired, (past, past))
+        os.utime(unrelated, (past, past))
+        with patch.object(reader, "CAPTURE_LIMIT", 1):
+            self.publish()
+            with self.assertRaises(reader.ReadError):
+                self.publish()
+        self.assertFalse(expired.exists())
+        self.assertEqual(unrelated.read_text(), "keep")
+
+    def test_stale_evidence_and_incomplete_scan_preserve_checkpoint(self):
+        def capture_scan(api, operation, number, capture_id):
+            now = time.time_ns()
+            return {"capture_id": capture_id, "scan_id": capture_id,
+                    "acquired_start": now, "acquired_end": now,
+                    "data": {"prs": [[]], "labels": []}, "gaps": []}
+        checkpoint = self.root / "checkpoint"
+        with patch.object(queue, "CHECKPOINT", checkpoint), patch.object(reader, "collect", side_effect=capture_scan), redirect_stdout(io.StringIO()) as output:
+            reader.capture_read("scan", None)
+            receipt = json.loads(output.getvalue())["capture_id"]
+            queue.record_scan(None, reader.BACKEND, record=True, capture_id=receipt)
+            before = checkpoint.read_bytes()
+            output.seek(0)
+            output.truncate()
+            with patch.object(reader, "collect", side_effect=lambda *args: {
+                    **capture_scan(*args), "data": None, "gaps": [{"area": "scan"}]}):
+                reader.capture_read("scan", None)
+            incomplete = json.loads(output.getvalue())["capture_id"]
+            with self.assertRaises(ValueError):
+                queue.record_scan(None, reader.BACKEND, record=True, capture_id=incomplete)
+            self.assertEqual(checkpoint.read_bytes(), before)
+            future = time.time_ns() + 901 * 10**9
+            with patch.object(queue.time, "time_ns", return_value=future), self.assertRaises(ValueError):
+                queue.read_result(None, reader.BACKEND, "scan", expected_capture=receipt)
 
     def test_paired_scan_rejects_replay_and_preserves_checkpoint(self):
         with tempfile.TemporaryDirectory() as working:
@@ -116,13 +229,3 @@ class TransferTests(unittest.TestCase):
             self.assertEqual(helper.read_bytes(), original_helper)
             self.assertEqual(rules.read_bytes(), original_rules)
             self.assertFalse(config.exists())
-
-    def test_stream_rejects_bad_ack_and_timeout(self):
-        import contextlib
-        import io
-        for line, ready in (("ack wrong 0\n", True), ("", False)):
-            with patch.object(reader.sys, "stdin", io.StringIO(line)), patch.object(
-                reader.select, "select", return_value=([1], [], []) if ready else ([], [], [])
-            ), patch.object(reader.os, "read", return_value=line.encode()), patch.object(reader.sys.stdin, "fileno", return_value=0), contextlib.redirect_stdout(io.StringIO()) as output, self.assertRaises(reader.ReadError):
-                reader.stream_capture("fixture")
-            self.assertNotIn('"complete"', output.getvalue())
