@@ -34,6 +34,12 @@ Primary maintenance activities are validating contributions, reviewing PRs, chec
 
 A green GitHub Action does not guarantee that all external KGs are downloadable. Particularly, the daily update driver catches and logs individual KG script failures without necessarily failing the job.
 
+## Triaging community pull requests
+
+Open Codex in the backend checkout and invoke `$contribution-manager triage` for a dry run. The report covers open PRs, contribution types, review needs, overlaps, and proposed labels. Repeat the command to compare against the previous complete scan in the gitignored `.contribution-manager/` directory.
+
+The report includes draft PRs and flags sensitive changes for maintainer attention. Drafts become eligible for label additions when marked ready. Apply requires a separately approved [PR label helper](contribution-pr-labels.md) installation and explicit authorization for the run. The [backend label policy](../.agents/skills/contribution-manager/references/kg-catalog.md) records the approved labels.
+
 ## Checking registered volume
 
 From the repository root, run `python3 -m unittest discover -s tests -v` with requests, rdflib and PyYAML installed. For a live read-only check use `python3 scripts/update_kg_sizes.py --dry-run`. It prints selected version IRIs, individual sizes, the catalog sum, metadata coverage and one-byte review candidates. It requires access to Databus and no MOSS credentials.
