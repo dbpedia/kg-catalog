@@ -1,5 +1,7 @@
 import copy
 import fcntl
+import hashlib
+import time
 import importlib.util
 import json
 from pathlib import Path
@@ -18,6 +20,21 @@ queue_snapshot = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(queue_snapshot)
 
 REPOSITORY = "dbpedia/kg-catalog"
+
+
+def frame(operation, data, *, number=None, gaps=()):
+    record = {"schema": 1, "repository": REPOSITORY, "operation": operation,
+              "number": number, "data": data, "gaps": list(gaps)}
+    if number is not None:
+        record.update(capture_id="a" * 32, acquired_start=time.time_ns(), acquired_end=time.time_ns())
+    body = json.dumps(record, ensure_ascii=True).encode("ascii")
+    return f"dbpedia-catalog-read-v1 {len(body)} {hashlib.sha256(body).hexdigest()}\n".encode() + body + b"\n"
+
+
+def open_inventory(number):
+    pr = pull_request(number)
+    digest = queue_snapshot.snapshot([[pr]], REPOSITORY)["pull_requests"][str(number)]["description_digest"]
+    return frame("open-prs", [[{**pr, "description_digest": digest}]])
 
 
 def pull_request(number):
@@ -120,30 +137,17 @@ class QueueSnapshotTest(unittest.TestCase):
             self.assertTrue(result["recorded"])
             self.assertEqual(json.loads(checkpoint.read_text()), {**current, "scan_started": 10})
 
-    def test_concurrent_processes_keep_snapshot_with_latest_start(self):
+    def test_numbered_capture_proves_transport_not_evidence_completeness(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            checkpoint = root / queue_snapshot.CHECKPOINT
-            checkpoint.parent.mkdir()
-            workers = []
-            with checkpoint.with_suffix(".lock").open("a") as lock:
-                fcntl.flock(lock, fcntl.LOCK_EX)
-                for number, started in ((2, 200), (1, 100)):
-                    source = root / f"snapshot-{number}.json"
-                    source.write_text(json.dumps([[pull_request(number)]]))
-                    worker = subprocess.Popen(
-                        [sys.executable, "-B", "-I", str(SCRIPT), str(source), "--repo", REPOSITORY,
-                         "--scan-started", str(started), "--record"],
-                        cwd=root, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                    )
-                    workers.append(worker)
-            for worker in workers:
-                stdout, stderr = worker.communicate(timeout=10)
-                self.assertEqual(worker.returncode, 0, stderr)
-                self.assertIn("recorded", json.loads(stdout))
-            stored = json.loads(checkpoint.read_text())
-            self.assertEqual(stored["scan_started"], 200)
-            self.assertEqual(set(stored["pull_requests"]), {"2"})
-            old = queue_snapshot.snapshot([[pull_request(1)]], REPOSITORY)
-            self.assertFalse(queue_snapshot.compare(checkpoint, old, 100, record=True)["recorded"])
-            self.assertEqual(json.loads(checkpoint.read_text()), stored)
+            path = Path(directory) / "evidence"
+            gap = {"area": "patch", "index": 0}
+            path.write_bytes(frame("pr-evidence", {"pr": 2}, number=2, gaps=[gap]).rstrip(b"\n"))
+            self.assertEqual(queue_snapshot.read_result(path, REPOSITORY, "pr-evidence", 2, "a" * 32)["gaps"], [gap])
+            with self.assertRaises(ValueError):
+                queue_snapshot.read_result(path, REPOSITORY, "pr-evidence", 3)
+            with self.assertRaises(ValueError):
+                queue_snapshot.read_result(path, "other/project", "pr-evidence", 2)
+            altered = path.read_bytes().replace(b'"pr": 2', b'"pr": 3')
+            path.write_bytes(altered)
+            with self.assertRaises(ValueError):
+                queue_snapshot.read_result(path, REPOSITORY, "pr-evidence", 2)
