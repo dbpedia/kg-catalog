@@ -1,0 +1,64 @@
+databus-account: knowledge-graph-catalog
+id: agrovoc
+title: AGROVOC
+abstract: AGROVOC is a multilingual thesaurus and knowledge graph maintained by FAO,
+  covering agriculture, food, nutrition, fisheries, forestry and the environment.
+description: '**AGROVOC** is a multilingual controlled vocabulary published as Linked
+  Open Data by the Food and Agriculture Organization of the United Nations (FAO).
+
+
+  **Overview**
+
+  AGROVOC concepts are described with SKOS and SKOS-XL and labelled in many languages.
+  The vocabulary is used to index and retrieve data in agriculture and related fields,
+  and links to other vocabularies and datasets on the Web.
+
+
+  **RDF Dump**
+
+  The dump is a single N-Triples file in a zip archive. According to the AGROVOC VoID
+  description, it holds about 10 million triples.
+
+
+  '
+databus-publish: false
+moss-publish: false
+license: https://creativecommons.org/licenses/by/4.0/
+homepage: https://www.fao.org/agrovoc/
+sparql:
+- name: main
+  url: https://agrovoc.fao.org/sparql
+domains:
+- Geography & Environment
+keywords:
+- agriculture
+- food
+- fisheries
+- forestry
+- thesaurus
+- skos
+- multilingual
+- fao
+maintainers:
+- name: Food and Agriculture Organization of the United Nations (FAO)
+  contact: AIMS@fao.org
+internal_namespaces:
+- http://aims.fao.org/aos/agrovoc/
+artifacts:
+- artifact: agrovoc-lod
+  title: AGROVOC LOD
+  abstract: AGROVOC Linked Open Data dump in N-Triples.
+  description: Full AGROVOC dump with concepts, SKOS-XL labels and links to other
+    vocabularies.
+  versions:
+  - version: rolling
+    title: AGROVOC LOD (rolling)
+    abstract: AGROVOC Linked Open Data dump in N-Triples.
+    description: Latest AGROVOC release. FAO replaces the file at this URL with each
+      monthly release, so its content changes over time.
+    license: https://creativecommons.org/licenses/by/4.0/
+    distributions:
+    - file: https://agrovoc.fao.org/latestAgrovoc/agrovoc_lod.nt.zip
+      format: nt
+      compression: zip
+      status: pending
