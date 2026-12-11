@@ -1,0 +1,25 @@
+# Candidate only. Replace this placeholder with the verified absolute install path
+# during the separately approved review and installation. Add this rule alongside
+# the existing local rules.
+helper = "/ABSOLUTE/TRUSTED/INSTALL/dbpedia-catalog"
+
+prefix_rule(
+    pattern = [
+        helper, "github-read", "backend",
+        ["scan", "preflight", "open-prs", "labels", "closed-prs", "pr-evidence", "pr-changes", "pr-review",
+         "issue-context", "catalog-context", "path-history"],
+    ],
+    decision = "allow",
+    justification = "Read fixed DBpedia KG Catalog triage evidence.",
+    match = [
+        helper + " github-read backend open-prs",
+        helper + " github-read backend pr-evidence 42",
+    ],
+    not_match = [
+        helper + " github-read web open-prs",
+        helper + " github-read backend api",
+        helper + " github-read backend add-label",
+        "gh api repos/dbpedia/kg-catalog/pulls",
+        "python3 " + helper + " github-read backend open-prs",
+    ],
+)
