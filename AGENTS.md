@@ -11,15 +11,7 @@ This repository (`dbpedia/kg-catalog`) maintains submitted KG metadata. GitHub A
 
 ## Development and validation
 
-Follow `CONTRIBUTING.md`. From the repository root, use Python 3 with PyYAML 6.x (install in a virtual environment with `python3 -m pip install 'PyYAML>=6,<7'` if needed). Check YAML syntax and directory IDs with the exporter. It replaces its output directory, so use a disposable path and clean it up on exit.
-
-```sh
-(
-  check_dir=$(mktemp -d) || exit 1
-  trap 'rm -rf -- "$check_dir"' EXIT
-  python3 scripts/export_yaml_catalog.py --repo . --output "$check_dir/export" --no-zip
-)
-```
+Follow `CONTRIBUTING.md`. From the repository root, use Python 3 with PyYAML 6.x (install in a virtual environment with `python3 -m pip install 'PyYAML>=6,<7'` if needed). Check YAML syntax and directory IDs offline with `python3 -B scripts/check_catalog.py`. It reuses the exporter, writes to its own temporary directory, removes it on success and failure, leaves the repository untouched, and exits nonzero on any problem. Run the unit tests with `python3 -B -m unittest discover -s tests -v` (requires `PyYAML`, `requests` and `rdflib`).
 
 Review field semantics and historical continuity separately. Issue-form validation runs on labeled Issue events. Direct YAML pull requests lack equivalent CI validation. Test checker and publisher changes on copied records with external writes mocked, including legacy records with missing fields.
 
