@@ -108,7 +108,7 @@ The workflows reset publication flags to `false` after successful publication. *
        license: https://creativecommons.org/licenses/by/4.0/
        distributions:
        - file: https://yago-knowledge.org/data/yago4.6/yago-4.6-tiny.zip
-         format: zip
+         format: ttl
          compression: zip
          size: 91188862
          sha256: 0cb8805ea3d555b3c0487891498cf9042962b0e96caca701e83926c4418a0f81
