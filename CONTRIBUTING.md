@@ -20,13 +20,17 @@ This is the easiest route for people who do not want to edit GitHub repository f
 Use this route for existing KG metadata corrections, larger changes, and contributors comfortable with Git.
 
 1. Fork [dbpedia/kg-catalog](https://github.com/dbpedia/kg-catalog) and clone your fork.
-2. For a new entry, create `knowledge-graphs/<kg-id>/metadata.yaml`, where the directory and `id` in the file are identical. For an update, edit the existing file.
+2. For a new entry, create `knowledge-graphs/<kg-id>/metadata.yaml`, where the directory and `id` in the file are identical. For an update, edit the existing file. To register a new version, follow [Adding a new release](#adding-a-new-release).
 3. Follow the [metadata model](docs/metadata-model.md); look at existing files for real examples.
-4. Check YAML syntax and ID consistency locally:
+4. From the repository root, use a Python 3 virtual environment to check that the YAML parses and each `id` matches its directory. The exporter replaces its output directory, so this command uses a temporary one.
 
    ```bash
    python3 -m pip install 'PyYAML>=6,<7'
-   python3 scripts/export_yaml_catalog.py --repo . --output /tmp/kg-catalog-source-check --no-zip
+   (
+     check_dir=$(mktemp -d) || exit 1
+     trap 'rm -r -- "$check_dir"' EXIT
+     python3 scripts/export_yaml_catalog.py --repo . --output "$check_dir/export" --no-zip
+   )
    ```
 
 5. Commit your changes and open a pull request against `dbpedia/kg-catalog:main`.
@@ -58,7 +62,7 @@ artifacts:
     title: Main RDF dataset
     abstract: Core example data.
     versions:
-      - version: 2026.10.01
+      - version: '2026.10.01'
         title: Main RDF dataset — October 2026
         license: https://creativecommons.org/licenses/by/4.0/
         distributions:
@@ -79,6 +83,57 @@ For an actual contribution, provide accurate download URLs, and preferably `sha2
 - When correcting metadata, include a link to an authoritative source in your pull request description where possible.
 
 The workflows reset publication flags to `false` after successful publication. **A `false` flag does not mean the KG is not published**; it normally means no new publication is currently requested.
+
+### Adding a new release
+
+1. **Find the artifact.** Open `knowledge-graphs/<kg-id>/metadata.yaml` and check the `versions` list of each affected artifact. If the release is already listed, skip to step 3 to add a file or correct a URL.
+2. **Append a version.** Add a `- version:` item at the end of `versions`, aligned with the previous item. Include a title and the license URL for this release. Follow the existing naming scheme and quote labels such as `'2.10'` and `'2026-12-01'`. YAML reads an unquoted `2.10` as `2.1`.
+
+   Keep the KG and artifact IDs. Preserve earlier releases, including their licenses, URLs, checksums, sizes, and file order, even when a download goes offline.
+
+   For example, the [YAGO Tiny](knowledge-graphs/yago/metadata.yaml) list used to end at `4.5.0.2`. This excerpt shows how to submit `4.6` with its own license.
+
+   ```yaml
+   id: yago
+   databus-publish: true
+   artifacts:
+   - artifact: yago-tiny
+     title: YAGO Tiny
+     versions:
+     - version: 4.5.0.2
+       license: https://creativecommons.org/licenses/by-sa/3.0/rdf
+       # Other fields and distributions omitted for brevity.
+     - version: '4.6'
+       title: YAGO Tiny 4.6
+       license: https://creativecommons.org/licenses/by/4.0/
+       distributions:
+       - file: https://yago-knowledge.org/data/yago4.6/yago-4.6-tiny.zip
+         format: zip
+         compression: zip
+         size: 91188862
+         sha256: 0cb8805ea3d555b3c0487891498cf9042962b0e96caca701e83926c4418a0f81
+         status: pending
+   ```
+
+3. **Describe each file.** Add one entry per downloadable file under [`distributions`](docs/metadata-model.md#artifact-version-and-distribution-fields). Append extra formats or compression variants to that list. Use stable provider URLs, correct mistaken URLs in place, and set `status: pending` for each new or changed URL. Specify the format and any compression. For `.ttl.gz`, use `format: ttl` and `compression: gz`.
+
+   Use verified provider values or measure the downloaded file before decompression.
+
+   - For `size`, get the byte count with `wc -c < dump.ttl.gz`.
+   - For `sha256`, copy the 64 lowercase hexadecimal characters from `sha256sum dump.ttl.gz` (on macOS, `shasum -a 256 dump.ttl.gz`).
+
+   Flag missing values for reviewers, especially for large dumps. The publisher downloads the entire file for a missing checksum and can fall back to one byte if it cannot determine the size.
+
+4. **Request publication.** Set `databus-publish: true` at the top level. Set `moss-publish: true` only if you also changed [KG-level fields published to MOSS](docs/metadata-model.md#moss-entry-ownership). Preserve any existing publication request.
+5. **Check and submit.** Run the [local check in Option 2](#option-2--submit-or-edit-yaml-through-a-pull-request). Direct YAML pull requests skip the new KG form validator. Review `git diff` for correct nesting, duplicate versions, and unintended changes to earlier releases. Open a PR against `dbpedia/kg-catalog:main` with the KG, artifact, version, provider's release link, and requested publication.
+
+**Special cases**
+
+- **First artifact or new layout.** If the KG has no `artifacts` yet, add that section to its file using the [minimal example](#example-a-minimal-new-entry). If the provider reorganizes the dataset or splits it into parts, agree on the artifact layout with maintainers.
+- **Ambiguous releases.** Consult maintainers before mixing dates and version numbers, adding a version alongside `rolling` or `current`, or introducing a tie such as `'2.0'` and `'2.0.0'`. The [size workflow](docs/automation.md#4-moss-enrichment) needs to identify a single latest version.
+- **Automatic updates.** If `check-new-release` is set, check `main` again before submitting. Coordinate historical additions with maintainers because some checkers treat the last entry as the latest.
+
+After merge, the [publication workflow](docs/automation.md#2-url-checks-and-external-publication) checks pending URLs with HTTP HEAD. A failed check can record `error` while Databus publication still proceeds. [Check the workflow and published version](docs/operations.md#routine-checks) and verify download availability separately.
 
 ## Contributing to development issues
 
