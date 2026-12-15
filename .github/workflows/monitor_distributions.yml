@@ -2,8 +2,8 @@ name: Monitor KG distribution downloads
 
 on:
   schedule:
-    - cron: "17 4 * * 1" # Access checks, Mondays at 04:17 UTC
-    - cron: "47 5 1 * *" # Integrity checks, first day of the month at 05:47 UTC
+    - cron: "17 4 * * 1" # Catalog-wide access, Mondays at 04:17 UTC
+    - cron: "47 5 1 * *" # Pilot integrity, first day of the month at 05:47 UTC
   workflow_dispatch:
     inputs:
       mode:

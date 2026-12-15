@@ -253,7 +253,36 @@ class MonitoringRun(unittest.TestCase):
         for path in paths.values():
             self.assertIn(str(path), summary)
 
-    def test_scheduled_modes_use_existing_budget_and_keep_open_citations_access_only(self):
+    def test_weekly_schedule_stages_catalog_access_for_the_existing_publisher(self):
+        version = self.add_release(CATALOG + "/example/core", "v1", [
+            ("active.ttl", "https://example.invalid/active", 20),
+            ("pending.ttl", "https://example.invalid/pending", 20),
+        ])
+        metadata = self.repo / "knowledge-graphs/example/metadata.yaml"
+        data = yaml.safe_load(metadata.read_text())
+        data["artifacts"][0]["versions"][0]["distributions"][0]["status"] = "active"
+        metadata.write_text(yaml.safe_dump(data))
+        with patch.object(monitoring, "catalog_versions", return_value=([version], {})), \
+                patch.object(monitoring, "pilot_versions") as pilot, \
+                patch.object(monitoring, "read_releases", return_value=self.rows), \
+                patch.object(monitoring.DownloadChecks, "_request", return_value=("timeout", None, None)) as get:
+            check, skip = monitoring.collect(self.repo, self.output, None, RUN,
+                                             schedule=monitoring.WEEKLY_ACCESS, dry_run=False)
+        pilot.assert_not_called()
+        get.assert_called_once()
+        self.assertEqual(get.call_args.args[1], "access")
+        self.assertEqual(check.registration.distribution, version + "#active.ttl")
+        self.assertEqual(skip.reason, "not-active-in-yaml")
+        report = self.output / "observations.ttl"
+        with patch.object(publication, "read_entry", return_value=Graph()), \
+                patch.object(publication, "save_entry") as save:
+            self.assertEqual(publication.publish_report(report, dry_run=False), {CATALOG + "/example": 2})
+            save.assert_called_once()
+        summary = (self.output / "summary.md").read_text()
+        self.assertIn("Scope: **catalog-wide**. Report prepared for the MOSS publish job.", summary)
+        self.assertIn("Access limit per probe: **1,024 bytes**.", summary)
+
+    def test_manual_pilot_access_and_monthly_integrity_keep_existing_budget_and_scope(self):
         versions = [self.add_release(artifact, "v1", [(f"{i}.ttl", f"https://example.invalid/{i}", 6)])
                     for i, artifact in enumerate(monitoring.PILOT)]
         limits = CheckLimits(file_bytes=7, batch_bytes=10, probe_bytes=2)
@@ -269,8 +298,11 @@ class MonitoringRun(unittest.TestCase):
                                         RUN, limits=limits)
             self.assertEqual(len(access), 4)
             self.assertTrue(all(isinstance(result, CheckResult) and result.outcome == "readable" for result in access))
-            integrity = monitoring.collect(self.repo, self.output, monitoring.SCHEDULES["47 5 1 * *"],
-                                           RUN, limits=limits)
+            with patch.object(monitoring, "catalog_versions") as catalog:
+                integrity = monitoring.collect(self.repo, self.output, None, RUN, limits=limits,
+                                               schedule="47 5 1 * *", dry_run=False)
+                catalog.assert_not_called()
+        self.assertIn("Scope: **pilot**", (self.output / "summary.md").read_text())
         self.assertEqual(sum(isinstance(item, CheckResult) for item in integrity), 1)
         self.assertCountEqual([item.reason for item in integrity if isinstance(item, CheckSkip)],
                               ["pilot-access-only", "batch-byte-limit", "batch-byte-limit"])
