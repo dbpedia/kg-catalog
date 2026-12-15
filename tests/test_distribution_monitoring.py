@@ -156,10 +156,10 @@ class MonitoringRun(unittest.TestCase):
             self.assertIn(f"<code>{reason}</code>: 1", summary)
             self.assertIn(f"<code>{version}</code>: <code>{reason}</code>", summary)
 
-    def test_catalog_access_rejects_integrity_targeting_and_publishing_before_inventory(self):
+    def test_manual_catalog_checks_reject_targeting_and_publishing_before_inventory(self):
         with patch.object(monitoring, "resolve_targets") as resolve:
             for mode, options, error in (
-                ("integrity", {}, "requires access"),
+                ("integrity", {"dry_run": False}, "cannot publish"),
                 ("access", {"version": CATALOG + "/example/core/v1"}, "without a version"),
                 ("access", {"dry_run": False}, "cannot publish"),
                 ("access", {"limits": CheckLimits(probe_bytes=1025)}, "capped at 1,024"),
@@ -282,7 +282,7 @@ class MonitoringRun(unittest.TestCase):
         self.assertIn("Scope: **catalog-wide**. Report prepared for the MOSS publish job.", summary)
         self.assertIn("Access limit per probe: **1,024 bytes**.", summary)
 
-    def test_manual_pilot_access_and_monthly_integrity_keep_existing_budget_and_scope(self):
+    def test_manual_pilot_access_and_integrity_keep_existing_budget_and_scope(self):
         versions = [self.add_release(artifact, "v1", [(f"{i}.ttl", f"https://example.invalid/{i}", 6)])
                     for i, artifact in enumerate(monitoring.PILOT)]
         limits = CheckLimits(file_bytes=7, batch_bytes=10, probe_bytes=2)
@@ -299,13 +299,68 @@ class MonitoringRun(unittest.TestCase):
             self.assertEqual(len(access), 4)
             self.assertTrue(all(isinstance(result, CheckResult) and result.outcome == "readable" for result in access))
             with patch.object(monitoring, "catalog_versions") as catalog:
-                integrity = monitoring.collect(self.repo, self.output, None, RUN, limits=limits,
-                                               schedule="47 5 1 * *", dry_run=False)
+                integrity = monitoring.collect(self.repo, self.output, "integrity", RUN, limits=limits, dry_run=False)
                 catalog.assert_not_called()
         self.assertIn("Scope: **pilot**", (self.output / "summary.md").read_text())
         self.assertEqual(sum(isinstance(item, CheckResult) for item in integrity), 1)
         self.assertCountEqual([item.reason for item in integrity if isinstance(item, CheckSkip)],
                               ["pilot-access-only", "batch-byte-limit", "batch-byte-limit"])
+
+    def test_monthly_integrity_rotates_exact_registrations_and_separates_exclusions(self):
+        names = ("a", "b", "c", "large", "missing", "unknown-history")
+        regs = {}
+        for name in names:
+            group = CATALOG + ("/unavailable" if name == "unknown-history" else "/example")
+            version = group + f"/{name}/v1"
+            regs[name] = Registration(group, version, version + "#data.ttl", version + "/data.ttl",
+                                      "https://example.invalid/" + name, None if name == "missing" else DIGEST,
+                                      None if name == "missing" else DIGEST, None,
+                                      11 if name == "large" else 6, True)
+        history = Graph()
+        for name, day, outcome in (("a", 3, "timeout"), ("b", 1, "match")):
+            reg = regs[name]
+            previous = CheckResult(reg, "integrity", uuid4().urn, datetime(2026, 11, day, tzinfo=timezone.utc),
+                                   outcome, None, 6, DIGEST if outcome == "match" else None)
+            history += publication.observation_graph([previous], PREVIOUS_RUN)
+        # An access check and an integrity skip must not move c to the back of the integrity queue.
+        stamp = datetime(2026, 11, 5, tzinfo=timezone.utc)
+        history += publication.observation_graph([
+            CheckResult(regs["c"], "access", uuid4().urn, stamp, "readable", 206, 6),
+            CheckSkip(regs["c"], "integrity", stamp, "batch-byte-limit"),
+        ], PREVIOUS_RUN)
+
+        def read(group, *args, **kwargs):
+            if group.endswith("/unavailable"):
+                raise requests.Timeout
+            return history
+
+        def request(reg, kind, transfer):
+            self.assertEqual(kind, "integrity")
+            transfer.bytes_received = 6
+            return "match", None, DIGEST
+
+        with patch.object(monitoring, "resolve_targets", return_value=(list(regs.values()), {}, len(regs))) as select, \
+                patch.object(monitoring, "read_entry", side_effect=read), \
+                patch.object(monitoring.DownloadChecks, "_request", side_effect=request):
+            for name in ("c", "b", "a"):
+                results = monitoring.collect(self.repo, self.output, None, RUN,
+                                             schedule="47 5 1 * *", dry_run=False,
+                                             limits=CheckLimits(file_bytes=10, batch_bytes=10))
+                checked, *skips = results
+                self.assertEqual(checked.registration, regs[name])
+                self.assertCountEqual([item.reason for item in skips],
+                                      ["batch-byte-limit", "batch-byte-limit", "file-byte-limit",
+                                       "missing-expected-checksum", "integrity-history-unavailable"])
+                history += Graph().parse(self.output / "observations.ttl", format="turtle")
+            manual = monitoring.collect(self.repo, self.output, "integrity", RUN, catalog_wide=True,
+                                        limits=CheckLimits(file_bytes=10, batch_bytes=10))
+        select.assert_called_with(self.repo, None, None, catalog_wide=True)
+        graph = Graph().parse(self.output / "observations.ttl", format="turtle")
+        self.assertEqual(len(set(graph.subjects(publication.MON.reportOnly, Literal(True)))), len(manual))
+        summary = (self.output / "summary.md").read_text()
+        self.assertIn("**2** eligible distributions deferred (2 by bytes, 0 by time)", summary)
+        self.assertIn("<code>file-byte-limit</code>: 1", summary)
+        self.assertIn("<code>missing-expected-checksum</code>: 1", summary)
 
     def test_saved_report_retries_after_publish_failure_without_downloads_or_duplicates(self):
         version = self.add_release(CATALOG + "/example/core", "v1", [
@@ -426,6 +481,12 @@ class MonitoringWorkflow(unittest.TestCase):
                                    CATALOG_WIDE="true", DRY_RUN=dry_run)
             self.assertIn("--catalog-wide", always_dry)
             self.assertNotIn("--publish-enabled", always_dry)
+        integrity = arguments(EVENT_NAME="workflow_dispatch", CHECK_MODE="integrity",
+                              CATALOG_WIDE="true", DRY_RUN="false", INTEGRITY_DRY_RUN_BYTES="250000")
+        self.assertIn("--catalog-wide", integrity)
+        self.assertIn("--integrity-dry-run-bytes", integrity)
+        self.assertIn("250000", integrity)
+        self.assertNotIn("--publish-enabled", integrity)
         pilot = arguments(EVENT_NAME="workflow_dispatch", CHECK_MODE="access",
                           CATALOG_WIDE="false", DRY_RUN="false")
         self.assertIn("--publish-enabled", pilot)

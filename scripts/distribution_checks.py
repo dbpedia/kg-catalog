@@ -185,16 +185,23 @@ class DownloadChecks:
     def check_integrity(self, registration):
         return self._run(registration, "integrity")
 
+    def integrity_exclusion(self, registration):
+        """Check registered prerequisites independently of the remaining batch budget."""
+        if registration.checksum_issue or registration.expected_sha256 is None:
+            return registration.checksum_issue or "missing-expected-checksum"
+        if registration.registered_bytes is None:
+            return "unknown-file-size"
+        if registration.registered_bytes > self.limits.file_bytes:
+            return "file-byte-limit"
+        return None
+
     def _skip_reason(self, registration, kind, seconds_left):
         if seconds_left <= 0:
             return "batch-time-limit"
         if kind == "integrity":
-            if registration.checksum_issue or registration.expected_sha256 is None:
-                return registration.checksum_issue or "missing-expected-checksum"
-            if registration.registered_bytes is None:
-                return "unknown-file-size"
-            if registration.registered_bytes > self.limits.file_bytes:
-                return "file-byte-limit"
+            exclusion = self.integrity_exclusion(registration)
+            if exclusion:
+                return exclusion
             if registration.registered_bytes > self.bytes_left:
                 return "batch-byte-limit"
         if self.bytes_left <= 0:
