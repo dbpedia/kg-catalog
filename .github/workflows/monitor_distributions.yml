@@ -14,7 +14,11 @@ on:
           - integrity
         default: access
       catalog_wide:
-        description: Check active distributions from latest registered versions (always a dry run)
+        description: Check active distributions from latest registered versions (report-only unless catalog-wide integrity publishing is selected)
+        type: boolean
+        default: false
+      publish_catalog_integrity:
+        description: Publish catalog-wide integrity results to MOSS (select integrity and catalog-wide, with blank targets and dry-run byte limit)
         type: boolean
         default: false
       integrity_dry_run_bytes:
@@ -27,7 +31,7 @@ on:
         description: One distribution IRI within the supplied version (optional)
         type: string
       dry_run:
-        description: Skip publishing to MOSS for pilot or targeted checks (ignored for catalog-wide checks)
+        description: Skip MOSS publication for pilot or targeted checks (catalog-wide publishing uses the separate checkbox)
         type: boolean
         default: true
 
@@ -52,6 +56,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           SCHEDULE: ${{ github.event.schedule }}
           CATALOG_WIDE: ${{ inputs.catalog_wide }}
+          PUBLISH_CATALOG_INTEGRITY: ${{ inputs.publish_catalog_integrity }}
           CHECK_MODE: ${{ inputs.mode }}
           TARGET_VERSION: ${{ inputs.version }}
           TARGET_DISTRIBUTION: ${{ inputs.distribution }}
@@ -64,6 +69,14 @@ jobs:
           args=(--output monitoring-report --run-iri "$RUN_IRI")
           if [[ "$EVENT_NAME" == "schedule" ]]; then
             args+=(--schedule "$SCHEDULE" --publish-enabled)
+          elif [[ "$PUBLISH_CATALOG_INTEGRITY" == "true" ]]; then
+            if [[ "$CHECK_MODE" != "integrity" || "$CATALOG_WIDE" != "true" ||
+                  -n "$TARGET_VERSION" || -n "$TARGET_DISTRIBUTION" || -n "$INTEGRITY_DRY_RUN_BYTES" ]]; then
+              echo "::error::Select integrity and catalog_wide, and leave the version, distribution, and dry-run byte limit blank to publish catalog-wide integrity."
+              exit 1
+            fi
+            # Run the same collection and limits as the first-of-month cron.
+            args+=(--schedule "47 5 1 * *" --publish-enabled)
           else
             args+=(--mode "$CHECK_MODE")
             if [[ -n "$TARGET_VERSION" ]]; then args+=(--version "$TARGET_VERSION"); fi
@@ -97,7 +110,12 @@ jobs:
 
   publish:
     needs: checks
-    if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.catalog_wide && !inputs.dry_run) }}
+    if: >-
+      ${{ github.event_name == 'schedule' ||
+          (github.event_name == 'workflow_dispatch' &&
+            ((!inputs.catalog_wide && !inputs.publish_catalog_integrity && !inputs.dry_run) ||
+             (inputs.publish_catalog_integrity && inputs.catalog_wide && inputs.mode == 'integrity' &&
+              inputs.version == '' && inputs.distribution == '' && inputs.integrity_dry_run_bytes == ''))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:

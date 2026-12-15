@@ -272,7 +272,7 @@ def write_summary(path, results, problems, checker, mode, run_iri, dry_run, targ
     scope = "catalog-wide" if catalog_wide else "targeted release" if targeted else "pilot"
     publication = "Dry run (MOSS publication disabled)." if dry_run else "Report prepared for the MOSS publish job."
     if catalog_wide and not scheduled:
-        publication = "Dry run enforced in catalog-wide mode. The workflow ignores the `dry_run` input."
+        publication = "Report-only catalog-wide run. Changing `dry_run` alone does not enable publication."
     lines = [
         "## KG distribution monitoring", "",
         f"Mode: **{mode}**. Scope: **{scope}**. {publication}",
