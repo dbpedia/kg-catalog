@@ -23,6 +23,7 @@ class Registration:
     expected_sha256: str | None
     checksum_issue: str | None
     registered_bytes: int | None = None
+    active: bool = False
 
 
 def read_releases(versions):
@@ -76,6 +77,10 @@ def _checksum_issue(expected, published):
     return None
 
 
+class MissingYamlRegistration(ValueError):
+    pass
+
+
 def reconcile_version(metadata, version, rows):
     """Join a single published release to YAML without guessing file identities."""
     group = f"{CATALOG}/{metadata['id']}"
@@ -84,10 +89,14 @@ def reconcile_version(metadata, version, rows):
     artifact_uri = version.rpartition("/")[0]
     artifacts = [artifact for artifact in metadata.get("artifacts", [])
                  if f"{group}/{artifact['artifact'].replace(' ', '-')}" == artifact_uri]
+    if not artifacts:
+        raise MissingYamlRegistration("No matching artifact in YAML")
     if len(artifacts) != 1:
         raise ValueError(f"Expected exactly one YAML artifact for {version}")
     candidates = [release for release in artifacts[0].get("versions", [])
                   if f"{artifact_uri}/{str(release['version']).replace(' ', '-')}" == version]
+    if not candidates:
+        raise MissingYamlRegistration("No matching release in YAML")
     if len(candidates) != 1:
         raise ValueError(f"Expected exactly one YAML release for {version}")
     release = candidates[0]
@@ -125,7 +134,7 @@ def reconcile_version(metadata, version, rows):
             published.lower() if _valid_sha256(published) else published,
             expected.lower() if _valid_sha256(expected) else None,
             _checksum_issue(expected, published),
-            registered_bytes,
+            registered_bytes, yaml_by_url[url].get("status") == "active",
         ))
         parts.add(part)
         files.add(file)

@@ -91,7 +91,7 @@ def latest(artifact, versions):
     raise ValueError(f"Ambiguous versions for {artifact}: {versions}")
 
 
-def inventory():
+def version_inventory():
     groups = {}
     versions = defaultdict(dict)
     for row in complete_rows(INVENTORY, "kg artifact version label"):
@@ -118,6 +118,11 @@ def inventory():
     if registered != grouped:
         raise ValueError(f"Inconsistent catalog version inventory: {sorted(registered ^ grouped)}")
 
+    return groups, versions
+
+
+def inventory():
+    groups, versions = version_inventory()
     selected = {latest(artifact, releases): kg for (kg, artifact), releases in versions.items()}
     return groups, selected
 

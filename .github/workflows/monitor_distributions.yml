@@ -13,6 +13,10 @@ on:
           - access
           - integrity
         default: access
+      catalog_wide:
+        description: Check active distributions from latest registered versions (access only, always a dry run)
+        type: boolean
+        default: false
       version:
         description: Exact catalog Databus version IRI (leave blank for the pilot)
         type: string
@@ -20,7 +24,7 @@ on:
         description: One distribution IRI within the supplied version (optional)
         type: string
       dry_run:
-        description: Run checks and save the report without publishing to MOSS
+        description: Skip publishing to MOSS for pilot or targeted checks (ignored for catalog-wide checks)
         type: boolean
         default: true
 
@@ -44,6 +48,7 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           SCHEDULE: ${{ github.event.schedule }}
+          CATALOG_WIDE: ${{ inputs.catalog_wide }}
           CHECK_MODE: ${{ inputs.mode }}
           TARGET_VERSION: ${{ inputs.version }}
           TARGET_DISTRIBUTION: ${{ inputs.distribution }}
@@ -59,7 +64,11 @@ jobs:
             args+=(--mode "$CHECK_MODE")
             if [[ -n "$TARGET_VERSION" ]]; then args+=(--version "$TARGET_VERSION"); fi
             if [[ -n "$TARGET_DISTRIBUTION" ]]; then args+=(--distribution "$TARGET_DISTRIBUTION"); fi
-            if [[ "$DRY_RUN" == "false" ]]; then args+=(--publish-enabled); fi
+            if [[ "$CATALOG_WIDE" == "true" ]]; then
+              args+=(--catalog-wide)
+            elif [[ "$DRY_RUN" == "false" ]]; then
+              args+=(--publish-enabled)
+            fi
           fi
           if [[ -n "$FILE_BYTES" ]]; then args+=(--file-bytes "$FILE_BYTES"); fi
           if [[ -n "$BATCH_BYTES" ]]; then args+=(--batch-bytes "$BATCH_BYTES"); fi
@@ -81,7 +90,7 @@ jobs:
 
   publish:
     needs: checks
-    if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run) }}
+    if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.catalog_wide && !inputs.dry_run) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:

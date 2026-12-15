@@ -72,6 +72,20 @@ class ObservationPublication(unittest.TestCase):
             read.assert_not_called()
             save.assert_not_called()
 
+    def test_report_only_artifact_validates_offline_and_blocks_all_moss_access(self):
+        regular = check("access", "readable", 27)
+        catalog = check("access", "readable", 10)
+        publication.write_report(self.report, [catalog], RUN, report_only=True)
+        graph = Graph().parse(self.report, format="turtle")
+        graph += publication.observation_graph([regular], RUN)
+        graph.serialize(destination=self.report, format="turtle")
+        with patch.object(publication, "read_entry") as read, patch.object(publication, "save_entry") as save:
+            self.assertEqual(publication.publish_report(self.report), {catalog.registration.group: 2})
+            with self.assertRaisesRegex(ValueError, "report-only"):
+                publication.publish_report(self.report, dry_run=False)
+            read.assert_not_called()
+            save.assert_not_called()
+
     def test_retry_after_lost_save_confirmation_uses_the_same_report(self):
         old = check("access", "readable", 23)
         new = check("access", "timeout", 28)

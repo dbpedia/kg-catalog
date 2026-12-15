@@ -22,9 +22,9 @@ MODULE = "distribution-monitoring"
 MON = Namespace("https://kg-catalog.dbpedia.org/ns/monitoring#")
 COMMON = {MON.group, MON.version, MON.distribution, MON.file, MON.sourceUrl, MON.checkType, MON.run}
 CHECK_REQUIRED = COMMON | {MON.checkedAt, MON.outcome, MON.method, MON.accessContext, MON.bytesReceived}
-CHECK_OPTIONAL = {MON.publishedSha256, MON.expectedSha256, MON.computedSha256, MON.httpStatus, MON.reason}
+CHECK_OPTIONAL = {MON.reportOnly, MON.publishedSha256, MON.expectedSha256, MON.computedSha256, MON.httpStatus, MON.reason}
 SKIP_REQUIRED = COMMON | {MON.decidedAt, MON.reason}
-SKIP_OPTIONAL = {MON.publishedSha256}
+SKIP_OPTIONAL = {MON.publishedSha256, MON.reportOnly}
 OWNED = CHECK_REQUIRED | CHECK_OPTIONAL | SKIP_REQUIRED
 KINDS = {MON.Check, MON.Skip}
 COMPARISONS = {MON.match, MON.mismatch}
@@ -57,7 +57,7 @@ def _skip_id(result, run):
     return uuid5(NAMESPACE_URL, json.dumps(identity, separators=(",", ":"))).urn
 
 
-def observation_graph(results, run_iri):
+def observation_graph(results, run_iri, *, report_only=False):
     graph = Graph()
     graph.bind("mon", MON)
     run = _web_iri(run_iri)
@@ -68,6 +68,8 @@ def observation_graph(results, run_iri):
             MON.distribution: _web_iri(reg.distribution), MON.file: _web_iri(reg.file),
             MON.sourceUrl: _web_iri(reg.url), MON.checkType: MON[result.check_type], MON.run: run,
         }
+        if report_only:
+            fields[MON.reportOnly] = Literal(True)
         if reg.published_sha256 is not None:
             fields[MON.publishedSha256] = Literal(reg.published_sha256)
         if isinstance(result, CheckResult):
@@ -105,6 +107,8 @@ def _validate_record(subject, fields):
                           else (SKIP_REQUIRED, SKIP_OPTIONAL))
     if not required <= fields.keys() <= required | optional:
         raise ValueError("Observation has missing or unknown properties")
+    if MON.reportOnly in fields and fields[MON.reportOnly] != Literal(True):
+        raise ValueError("Invalid report-only marker")
     for field in (MON.group, MON.version, MON.distribution, MON.file, MON.sourceUrl, MON.run):
         if not isinstance(fields[field], URIRef):
             raise ValueError("Observation identity and provenance require IRIs")
@@ -174,9 +178,9 @@ def reports_by_group(graph):
     return dict(reports)
 
 
-def write_report(path, results, run_iri):
-    """Write a replayable local artifact before making a MOSS request."""
-    graph = observation_graph(results, run_iri)
+def write_report(path, results, run_iri, *, report_only=False):
+    """Write the local artifact and mark catalog-wide results as report-only."""
+    graph = observation_graph(results, run_iri, report_only=report_only)
     reports_by_group(graph)
     path = Path(path)
     with NamedTemporaryFile(dir=path.parent, delete=False) as pending:
@@ -215,7 +219,10 @@ def publish_report(path, *, endpoint=ENDPOINT, dry_run=True):
     parsed = urlsplit(endpoint)
     if parsed.scheme != "https" or parsed.path or parsed.query or parsed.fragment:
         raise ValueError("Expected an HTTPS MOSS origin")
-    reports = reports_by_group(Graph().parse(path, format="turtle"))
+    graph = Graph().parse(path, format="turtle")
+    reports = reports_by_group(graph)
+    if not dry_run and (None, MON.reportOnly, Literal(True)) in graph:
+        raise ValueError("Catalog-wide reports are report-only and cannot be published to MOSS")
     counts = {}
     for group, incoming in sorted(reports.items()):
         if dry_run:

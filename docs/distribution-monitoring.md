@@ -2,7 +2,7 @@
 
 ## Resolve the published registration
 
-Select the latest published version of each pilot artifact using the catalog size updater's version rule. An explicit historical check starts with the requested version IRI instead. Query Databus for the published group, artifact, version label, and `dcat:distribution` IRIs, then read each part's `databus:file`, `dcat:downloadURL`, and `databus:sha256sum`.
+Select the latest published version of each pilot artifact using the catalog size updater's version rule. A manual catalog-wide access dry run applies the same rule across Databus catalog artifacts and probes only distributions marked `active` in YAML. An explicit historical check starts with the requested version IRI instead. Query Databus for the published group, artifact, version label, and `dcat:distribution` IRIs, then read each part's `databus:file`, `dcat:downloadURL`, and `databus:sha256sum`.
 
 The version IRI and label identify the exact YAML release. Within that release, match each provider URL to exactly one YAML distribution. Require one corresponding published part and file IRI per URL and complete coverage of the YAML release. Report missing, conflicting, or ambiguous mappings for review before checking the release. Use the actual part and file IRIs returned by Databus. The publisher's input fragments such as `#e1` may differ from published fragments such as `#citation-data.nt.zip`. A URL can be reused across releases.
 
@@ -30,6 +30,8 @@ Use `mon:access` and `mon:integrity` for check types. Access can return `mon:rea
 Assign a unique observation IRI when the check is executed and persist it with the result. Replaying a write uses that IRI again. Repeating the check produces a new IRI and preserves the earlier outcome. A skip records its reason and decision time using `mon:reason` and `mon:decidedAt`. It has no `mon:checkedAt`. Keep the pilot history in the module.
 
 ## Provision and publish
+
+Catalog-wide dry-run artifacts mark every check and skip with `mon:reportOnly true`. The publisher accepts those artifacts for offline validation and rejects publication of an artifact containing any marked record before accessing MOSS.
 
 1. On an isolated staging MOSS instance, check `GET /modules/distribution-monitoring`. If it is absent, a MOSS administrator can send the [module descriptor](moss/distribution-monitoring.yml) as `text/yaml` to `POST /modules` using an account with `write-modules` permission. Confirm the returned ID and Turtle format. The monitor itself only needs permission to write monitoring entries for the catalog groups.
 2. Save check results with `write_report(path, results, run_iri)` from `scripts/publish_distribution_observations.py`. Keep that Turtle report for replay. Validate it offline by running `python3 scripts/publish_distribution_observations.py /path/to/report.ttl`. This dry run performs no MOSS reads or writes.
