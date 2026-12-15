@@ -76,6 +76,73 @@ class MonitoringRun(unittest.TestCase):
         self.assertEqual(releases, [artifact + "/v10"])
         self.assertEqual(set(problems), set(monitoring.PILOT[1:]))
 
+    def test_catalog_access_checks_only_active_distributions_in_latest_releases(self):
+        group = CATALOG + "/example"
+        first, second = group + "/core", group + "/extra"
+        older = self.add_release(first, "v9", [("old.ttl", "https://example.invalid/old", 20)])
+        current = self.add_release(first, "v10", [
+            ("active.ttl", "https://download.example/active", 20),
+            ("pending.ttl", "https://example.invalid/pending", 20),
+            ("missing.ttl", "https://example.invalid/missing-status", 20),
+        ])
+        other = self.add_release(second, "v1", [("extra.ttl", "https://download.example/extra", 20)])
+        metadata_path = self.repo / "knowledge-graphs/example/metadata.yaml"
+        data = yaml.safe_load(metadata_path.read_text())
+        data["artifacts"][0]["versions"][0]["distributions"][0]["status"] = "active"
+        active, pending, _ = data["artifacts"][0]["versions"][1]["distributions"]
+        active["status"], pending["status"] = "active", "pending"
+        data["artifacts"][1]["versions"][0]["distributions"][0]["status"] = "active"
+        metadata_path.write_text(yaml.safe_dump(data))
+        empty = CATALOG + "/empty"
+        ambiguous = group + "/ambiguous"
+        inventory = ({group: {}, empty: {}}, {
+            (group, first): {older: "v9", current: "v10"},
+            (group, second): {other: "v1"},
+            (group, ambiguous): {ambiguous + "/v1": "v1", ambiguous + "/2026-01": "2026-01"},
+        })
+
+        def request(reg, kind, transfer):
+            self.assertEqual(kind, "access")
+            if reg.version == current:
+                raise ConnectionResetError
+            transfer.bytes_received = 1024
+            return "readable", None, None
+
+        with patch.object(monitoring, "version_inventory", return_value=inventory), \
+                patch.object(monitoring, "pilot_versions") as pilot, \
+                patch.object(monitoring, "read_releases",
+                             return_value={version: self.rows[version] for version in (current, other)}) as records, \
+                patch.object(monitoring.DownloadChecks, "_request", side_effect=request) as get, \
+                patch.object(monitoring, "read_entry") as moss:
+            results = monitoring.collect(self.repo, self.output, "access", RUN, catalog_wide=True)
+        pilot.assert_not_called()
+        moss.assert_not_called()
+        records.assert_called_once_with([current, other])
+        self.assertEqual([call.args[0].distribution for call in get.call_args_list],
+                         [current + "#active.ttl", other + "#extra.ttl"])
+        self.assertCountEqual([item.reason for item in results if isinstance(item, CheckSkip)],
+                              ["not-active-in-yaml", "not-active-in-yaml"])
+        summary = (self.output / "summary.md").read_text()
+        for fragment in ("Scope: **catalog-wide**", "**2 / 2** selected latest releases",
+                         "**4** reconciled, **2** active", "**2** checked", "**2** skipped", "Runtime:",
+                         "<code>download.example</code> | <code>networkError</code> | 1", empty, ambiguous):
+            self.assertIn(fragment, summary)
+        graph = Graph().parse(self.output / "observations.ttl", format="turtle")
+        self.assertEqual(sum(1 for _ in graph.subjects(RDF.type, publication.MON.Check)), 2)
+        self.assertEqual(sum(1 for _ in graph.subjects(RDF.type, publication.MON.Skip)), 2)
+
+    def test_catalog_access_rejects_integrity_targeting_and_publishing_before_inventory(self):
+        with patch.object(monitoring, "resolve_targets") as resolve:
+            for mode, options, error in (
+                ("integrity", {}, "requires access"),
+                ("access", {"version": CATALOG + "/example/core/v1"}, "without a version"),
+                ("access", {"dry_run": False}, "cannot publish"),
+                ("access", {"limits": CheckLimits(probe_bytes=1025)}, "capped at 1,024"),
+            ):
+                with self.subTest(mode=mode, options=options), self.assertRaisesRegex(ValueError, error):
+                    monitoring.collect(self.repo, self.output, mode, RUN, catalog_wide=True, **options)
+        resolve.assert_not_called()
+
     def test_manual_historical_dry_run_saves_report_and_summary_without_credential(self):
         artifact = CATALOG + "/example/core"
         older = self.add_release(artifact, "v1", [
@@ -264,7 +331,8 @@ class MonitoringWorkflow(unittest.TestCase):
         steps = workflow["jobs"]["checks"]["steps"]
         publish = workflow["jobs"]["publish"]
         self.assertEqual(publish["needs"], "checks")
-        self.assertIn("!inputs.dry_run", publish["if"])
+        self.assertEqual(publish["if"], "${{ github.event_name == 'schedule' || "
+                         "(github.event_name == 'workflow_dispatch' && !inputs.catalog_wide && !inputs.dry_run) }}")
         self.assertEqual(publish["concurrency"]["group"], "kg-catalog-moss-writers")
         uploader = next(step for step in steps if "upload-artifact" in step.get("uses", ""))
         downloader = next(step for step in publish["steps"] if "download-artifact" in step.get("uses", ""))
@@ -285,9 +353,24 @@ class MonitoringWorkflow(unittest.TestCase):
         self.assertIn("--version", manual)
         self.assertIn("integrity", manual)
         self.assertNotIn("--publish-enabled", manual)
-        scheduled = arguments(EVENT_NAME="schedule", SCHEDULE="17 4 * * 1")
-        self.assertIn("17 4 * * 1", scheduled)
-        self.assertIn("--publish-enabled", scheduled)
+        inputs = workflow["on"]["workflow_dispatch"]["inputs"]
+        self.assertEqual(inputs["catalog_wide"]["type"], "boolean")
+        self.assertEqual(inputs["catalog_wide"]["default"], "false")
+        run_step = next(step for step in steps if step.get("name") == "Run distribution checks")
+        self.assertEqual(run_step["env"]["CATALOG_WIDE"], "${{ inputs.catalog_wide }}")
+        catalog = arguments(EVENT_NAME="workflow_dispatch", CHECK_MODE="access",
+                            CATALOG_WIDE="true", DRY_RUN="false")
+        self.assertIn("--catalog-wide", catalog)
+        self.assertNotIn("--publish-enabled", catalog)
+        pilot = arguments(EVENT_NAME="workflow_dispatch", CHECK_MODE="access",
+                          CATALOG_WIDE="false", DRY_RUN="false")
+        self.assertIn("--publish-enabled", pilot)
+        self.assertNotIn("--catalog-wide", pilot)
+        for schedule in monitoring.SCHEDULES:
+            scheduled = arguments(EVENT_NAME="schedule", SCHEDULE=schedule, CATALOG_WIDE="true")
+            self.assertIn(schedule, scheduled)
+            self.assertIn("--publish-enabled", scheduled)
+            self.assertNotIn("--catalog-wide", scheduled)
 
     def test_checked_in_fixture_produces_the_documented_frontend_results(self):
         fixtures = ROOT / "tests" / "fixtures"

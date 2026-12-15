@@ -23,6 +23,7 @@ class Registration:
     expected_sha256: str | None
     checksum_issue: str | None
     registered_bytes: int | None = None
+    active: bool = False
 
 
 def read_releases(versions):
@@ -125,7 +126,7 @@ def reconcile_version(metadata, version, rows):
             published.lower() if _valid_sha256(published) else published,
             expected.lower() if _valid_sha256(expected) else None,
             _checksum_issue(expected, published),
-            registered_bytes,
+            registered_bytes, yaml_by_url[url].get("status") == "active",
         ))
         parts.add(part)
         files.add(file)

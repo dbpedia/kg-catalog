@@ -1,11 +1,13 @@
 """Collect a bounded catalog monitoring report without writing to MOSS."""
 
 import argparse
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from html import escape
 from pathlib import Path
 import re
+from time import monotonic
+from urllib.parse import urlsplit
 
 import requests
 import yaml
@@ -17,7 +19,7 @@ from distribution_checks import CheckLimits, CheckResult, CheckSkip, DownloadChe
 from distribution_inventory import read_releases, reconcile_version
 from moss_entry import read_entry
 from publish_distribution_observations import MODULE, MON, write_report
-from update_kg_sizes import CATALOG, complete_rows, latest, term
+from update_kg_sizes import CATALOG, complete_rows, latest, term, version_inventory
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -69,13 +71,35 @@ SELECT DISTINCT ?artifact ?version ?label WHERE {{
     return selected, problems
 
 
-def resolve_targets(repo, version=None, distribution=None):
+def catalog_versions():
+    groups, artifacts = version_inventory()
+    problems = {group: "no registered releases found" for group in groups.keys() - {kg for kg, _ in artifacts}}
+    selected = []
+    for (_, artifact), releases in sorted(artifacts.items()):
+        if not all(VERSION_RE.fullmatch(version) for version in releases):
+            problems[artifact] = "invalid catalog version IRI"
+            continue
+        try:
+            selected.append(latest(artifact, releases))
+        except ValueError:
+            problems[artifact] = "latest registered release is ambiguous"
+    return selected, problems
+
+
+def resolve_targets(repo, version=None, distribution=None, *, catalog_wide=False):
     if version is not None and not VERSION_RE.fullmatch(version):
         raise ValueError("Expected an exact version IRI in the DBpedia KG Catalog")
     if distribution is not None and (not version or distribution.rpartition("#")[0] != version):
         raise ValueError("A distribution target must belong to the supplied version")
-    versions, problems = ([version], {}) if version else pilot_versions()
-    rows = read_releases(versions)
+    if catalog_wide:
+        versions, problems = catalog_versions()
+        # Keep SPARQL GET URLs within endpoint limits.
+        rows = {}
+        for start in range(0, len(versions), 25):
+            rows.update(read_releases(versions[start:start + 25]))
+    else:
+        versions, problems = ([version], {}) if version else pilot_versions()
+        rows = read_releases(versions)
     registrations = []
     for release in versions:
         kg = VERSION_RE.fullmatch(release)[1]
@@ -91,7 +115,7 @@ def resolve_targets(repo, version=None, distribution=None):
         registrations = [item for item in registrations if item.distribution == distribution]
         if not registrations and not problems:
             problems[version] = "distribution was not found in the selected release"
-    return sorted(registrations, key=lambda item: (item.version, item.distribution)), problems
+    return sorted(registrations, key=lambda item: (item.version, item.distribution)), problems, len(versions)
 
 
 def previous_access(graph, result):
@@ -156,13 +180,59 @@ def follow_up(results, run_iri, targeted):
     return lines
 
 
-def write_summary(path, results, problems, checker, mode, run_iri, dry_run, targeted):
+def download_host(url):
+    try:
+        return urlsplit(url).hostname or "unknown"
+    except ValueError:
+        return "unknown"
+
+
+def catalog_summary(results, problems, selected_count, elapsed):
+    skips = Counter(result.reason for result in results if isinstance(result, CheckSkip))
+    checks = [result for result in results if isinstance(result, CheckResult)]
+    failures = Counter((download_host(result.registration.url), result.outcome)
+                       for result in checks if result.outcome != "readable")
+    lines = [f"Runtime: **{elapsed:.1f} s** (inventory, probes, and Turtle report)."]
+    if selected_count is None:
+        return lines + ["Catalog coverage unavailable."]
+    reconciled = len({result.registration.version for result in results})
+    active_count = len(results) - skips["not-active-in-yaml"]
+    lines += [
+        f"Coverage: **{reconciled:,} / {selected_count:,}** selected latest releases reconciled "
+        f"across **{len({result.registration.group for result in results}):,}** KGs. "
+        f"Inventory issues: **{len(problems):,}**.",
+        f"Distributions: **{len(results):,}** reconciled, **{active_count:,}** active, "
+        f"**{len(checks):,}** checked, **{len(checks) - sum(failures.values()):,}** readable, "
+        f"**{sum(failures.values()):,}** failed, **{sum(skips.values()):,}** skipped.",
+    ]
+    if skips:
+        lines += ["", "### Skips by reason", ""]
+        lines.extend(f"- {code(reason)}: {count:,}" for reason, count in sorted(skips.items()))
+    lines += ["", "### Failures by registered download host", ""]
+    if failures:
+        lines += ["| Host | Outcome | Count |", "| --- | --- | ---: |"]
+        lines.extend(f"| {code(host)} | {code(outcome)} | {count:,} |"
+                     for (host, outcome), count in sorted(failures.items()))
+    else:
+        lines.append("No failed access checks.")
+    return lines
+
+
+def write_summary(path, results, problems, checker, mode, run_iri, dry_run, targeted, *,
+                  catalog_wide=False, selected_count=None, elapsed=0):
+    scope = "catalog-wide" if catalog_wide else "targeted release" if targeted else "pilot"
     lines = [
         "## KG distribution monitoring", "",
-        f"Mode: **{mode}**. Scope: **{'targeted release' if targeted else 'pilot'}**. "
+        f"Mode: **{mode}**. Scope: **{scope}**. "
         + ("Dry run (MOSS publication disabled)." if dry_run else "Report prepared for the MOSS publish job."),
         f"Bytes read: **{checker.bytes_received:,}** / **{checker.limits.batch_bytes:,}**. "
-        f"Integrity limit per file: **{checker.limits.file_bytes:,} bytes**.", "",
+        + (f"Access limit per probe: **{checker.limits.probe_bytes:,} bytes**." if catalog_wide
+           else f"Integrity limit per file: **{checker.limits.file_bytes:,} bytes**."),
+    ]
+    if catalog_wide:
+        lines += catalog_summary(results, problems, selected_count, elapsed)
+    lines += [
+        "", "### Distribution results", "",
         "| Release | Distribution | Check time or skip decision (UTC) | Result | Bytes read |",
         "| --- | --- | --- | --- | ---: |",
     ]
@@ -179,33 +249,50 @@ def write_summary(path, results, problems, checker, mode, run_iri, dry_run, targ
     if problems:
         lines += ["", "### Inventory issues", ""]
         lines.extend(f"- {code(target)}: {code(problem)}" for target, problem in sorted(problems.items()))
-    notes = follow_up(results, run_iri, targeted)
-    lines += ["", "### Maintainer review", ""]
-    lines.extend(notes or ["No follow-up candidates in this run."])
+    if not catalog_wide:
+        notes = follow_up(results, run_iri, targeted)
+        lines += ["", "### Maintainer review", ""]
+        lines.extend(notes or ["No follow-up candidates in this run."])
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def collect(repo, output, mode, run_iri, *, version=None, distribution=None, limits=CheckLimits(), dry_run=True):
+def collect(repo, output, mode, run_iri, *, version=None, distribution=None, limits=CheckLimits(),
+            dry_run=True, catalog_wide=False):
+    if catalog_wide:
+        if mode != "access" or version is not None or distribution is not None:
+            raise ValueError("Catalog-wide mode requires access without a version or distribution target")
+        if not dry_run:
+            raise ValueError("Catalog-wide mode cannot publish to MOSS")
+        if limits.probe_bytes > CheckLimits.probe_bytes:
+            raise ValueError("Catalog-wide access probes are capped at 1,024 bytes")
+    started = monotonic()
     output.mkdir(parents=True, exist_ok=True)
     checker = DownloadChecks(limits)
     results = []
     try:
-        registrations, problems = resolve_targets(repo, version, distribution)
+        registrations, problems, selected_count = resolve_targets(repo, version, distribution,
+                                                                   catalog_wide=catalog_wide)
     except (OSError, ValueError, requests.RequestException):
         write_summary(output / "summary.md", results, {"Databus": "could not resolve requested registrations"},
-                      checker, mode, run_iri, dry_run, version is not None)
+                      checker, mode, run_iri, dry_run, version is not None,
+                      catalog_wide=catalog_wide, elapsed=monotonic() - started)
         raise
     report = output / "observations.ttl"
-    for reg in registrations:
-        if mode == "access":
+    for index, reg in enumerate(registrations):
+        if catalog_wide and not reg.active:
+            result = CheckSkip(reg, mode, datetime.now(timezone.utc), "not-active-in-yaml")
+        elif mode == "access":
             result = checker.check_access(reg)
         elif not version and reg.version.rpartition("/")[0] == OPENCITATIONS:
             result = CheckSkip(reg, mode, datetime.now(timezone.utc), "pilot-access-only")
         else:
             result = checker.check_integrity(reg)
         results.append(result)
-        write_report(report, results, run_iri)
-    write_summary(output / "summary.md", results, problems, checker, mode, run_iri, dry_run, version is not None)
+        # Keep intermediate reports without reserializing the whole catalog after every probe.
+        if not catalog_wide or index % 25 == 0 or index == len(registrations) - 1:
+            write_report(report, results, run_iri)
+    write_summary(output / "summary.md", results, problems, checker, mode, run_iri, dry_run, version is not None,
+                  catalog_wide=catalog_wide, selected_count=selected_count, elapsed=monotonic() - started)
     if not results:
         raise ValueError("No monitoring records produced. See the run summary.")
     return results
@@ -219,18 +306,19 @@ def main():
     parser.add_argument("--repo", type=Path, default=ROOT)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--run-iri", required=True)
+    parser.add_argument("--catalog-wide", action="store_true", help="Dry-run access for the entire catalog")
     parser.add_argument("--version", help="Exact catalog Databus version IRI")
     parser.add_argument("--distribution", help="Exact distribution IRI within --version")
     parser.add_argument("--file-bytes", type=int, default=CheckLimits.file_bytes)
     parser.add_argument("--batch-bytes", type=int, default=CheckLimits.batch_bytes)
     parser.add_argument("--publish-enabled", action="store_true", help="Mark the report for the separate publisher")
     args = parser.parse_args()
-    if args.schedule and (args.version or args.distribution):
+    if args.schedule and (args.version or args.distribution or args.catalog_wide):
         parser.error("Scheduled runs use the configured pilot targets")
     limits = CheckLimits(file_bytes=args.file_bytes, batch_bytes=args.batch_bytes)
     collect(args.repo, args.output, args.mode or SCHEDULES[args.schedule], args.run_iri,
             version=args.version, distribution=args.distribution, limits=limits,
-            dry_run=not args.publish_enabled)
+            dry_run=not args.publish_enabled, catalog_wide=args.catalog_wide)
 
 
 if __name__ == "__main__":
