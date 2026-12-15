@@ -125,7 +125,7 @@ class MonitoringRun(unittest.TestCase):
         summary = (self.output / "summary.md").read_text()
         for fragment in ("Scope: **catalog-wide**", "**2 / 2** selected latest releases",
                          "**4** reconciled, **2** active", "**2** checked", "**2** skipped", "Runtime:",
-                         "Dry run enforced in catalog-wide mode. The workflow ignores the `dry_run` input.",
+                         "Report-only catalog-wide run. Changing `dry_run` alone does not enable publication.",
                          "<code>download.example</code> | <code>networkError</code> | 1", empty, ambiguous):
             self.assertIn(fragment, summary)
         graph = Graph().parse(self.output / "observations.ttl", format="turtle")
@@ -443,8 +443,11 @@ class MonitoringWorkflow(unittest.TestCase):
         steps = workflow["jobs"]["checks"]["steps"]
         publish = workflow["jobs"]["publish"]
         self.assertEqual(publish["needs"], "checks")
-        self.assertEqual(publish["if"], "${{ github.event_name == 'schedule' || "
-                         "(github.event_name == 'workflow_dispatch' && !inputs.catalog_wide && !inputs.dry_run) }}")
+        self.assertEqual(" ".join(publish["if"].split()), "${{ github.event_name == 'schedule' || "
+                         "(github.event_name == 'workflow_dispatch' && "
+                         "((!inputs.catalog_wide && !inputs.publish_catalog_integrity && !inputs.dry_run) || "
+                         "(inputs.publish_catalog_integrity && inputs.catalog_wide && inputs.mode == 'integrity' && "
+                         "inputs.version == '' && inputs.distribution == '' && inputs.integrity_dry_run_bytes == ''))) }}")
         self.assertEqual(publish["concurrency"]["group"], "kg-catalog-moss-writers")
         uploader = next(step for step in steps if "upload-artifact" in step.get("uses", ""))
         downloader = next(step for step in publish["steps"] if "download-artifact" in step.get("uses", ""))
@@ -468,8 +471,10 @@ class MonitoringWorkflow(unittest.TestCase):
         inputs = workflow["on"]["workflow_dispatch"]["inputs"]
         self.assertEqual(inputs["catalog_wide"]["type"], "boolean")
         self.assertEqual(inputs["catalog_wide"]["default"], "false")
-        self.assertIn("always a dry run", inputs["catalog_wide"]["description"])
-        self.assertIn("ignored for catalog-wide", inputs["dry_run"]["description"])
+        self.assertIn("report-only", inputs["catalog_wide"]["description"])
+        self.assertIn("separate checkbox", inputs["dry_run"]["description"])
+        self.assertEqual(inputs["publish_catalog_integrity"]["type"], "boolean")
+        self.assertEqual(inputs["publish_catalog_integrity"]["default"], "false")
         run_step = next(step for step in steps if step.get("name") == "Run distribution checks")
         self.assertEqual(run_step["env"]["CATALOG_WIDE"], "${{ inputs.catalog_wide }}")
         catalog = arguments(EVENT_NAME="workflow_dispatch", CHECK_MODE="access",
@@ -487,6 +492,17 @@ class MonitoringWorkflow(unittest.TestCase):
         self.assertIn("--integrity-dry-run-bytes", integrity)
         self.assertIn("250000", integrity)
         self.assertNotIn("--publish-enabled", integrity)
+        opt_in = {"EVENT_NAME": "workflow_dispatch", "CHECK_MODE": "integrity",
+                  "CATALOG_WIDE": "true", "PUBLISH_CATALOG_INTEGRITY": "true", "DRY_RUN": "true"}
+        monthly = arguments(EVENT_NAME="schedule", SCHEDULE="47 5 1 * *")
+        self.assertEqual(arguments(**opt_in), monthly)
+        self.assertEqual(arguments(**(opt_in | {"DRY_RUN": "false"})), monthly)
+        for invalid in ({"CHECK_MODE": "access"}, {"CATALOG_WIDE": "false"},
+                        {"TARGET_VERSION": CATALOG + "/example/core/v1"}, {"TARGET_DISTRIBUTION": "some-file"},
+                        {"INTEGRITY_DRY_RUN_BYTES": "250000"}):
+            with self.subTest(invalid=invalid), self.assertRaises(subprocess.CalledProcessError) as error:
+                arguments(**(opt_in | invalid))
+            self.assertIn("::error::", error.exception.output)
         pilot = arguments(EVENT_NAME="workflow_dispatch", CHECK_MODE="access",
                           CATALOG_WIDE="false", DRY_RUN="false")
         self.assertIn("--publish-enabled", pilot)
