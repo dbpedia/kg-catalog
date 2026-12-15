@@ -23,7 +23,8 @@ from update_kg_sizes import CATALOG, complete_rows, latest, term, version_invent
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SCHEDULES = {"17 4 * * 1": "access", "47 5 1 * *": "integrity"}
+WEEKLY_ACCESS = "17 4 * * 1"
+SCHEDULES = {WEEKLY_ACCESS: "access", "47 5 1 * *": "integrity"}
 OPENCITATIONS = f"{CATALOG}/opencitations-index/citation-data"
 PILOT = (
     f"{CATALOG}/hello-world/chucks-data",
@@ -225,10 +226,10 @@ def catalog_summary(results, problems, selected_count, elapsed):
 
 
 def write_summary(path, results, problems, checker, mode, run_iri, dry_run, targeted, *,
-                  catalog_wide=False, selected_count=None, elapsed=0):
+                  catalog_wide=False, scheduled=False, selected_count=None, elapsed=0):
     scope = "catalog-wide" if catalog_wide else "targeted release" if targeted else "pilot"
     publication = "Dry run (MOSS publication disabled)." if dry_run else "Report prepared for the MOSS publish job."
-    if catalog_wide:
+    if catalog_wide and not scheduled:
         publication = "Dry run enforced in catalog-wide mode. The workflow ignores the `dry_run` input."
     lines = [
         "## KG distribution monitoring", "",
@@ -265,12 +266,17 @@ def write_summary(path, results, problems, checker, mode, run_iri, dry_run, targ
 
 
 def collect(repo, output, mode, run_iri, *, version=None, distribution=None, limits=CheckLimits(),
-            dry_run=True, catalog_wide=False):
+            dry_run=True, catalog_wide=False, schedule=None):
+    if schedule is not None:
+        if schedule not in SCHEDULES or any(value is not None for value in (mode, version, distribution)) or catalog_wide:
+            raise ValueError("A scheduled run requires a configured schedule without manual inputs")
+        mode = SCHEDULES[schedule]
+        catalog_wide = schedule == WEEKLY_ACCESS
     if catalog_wide:
         if mode != "access" or version is not None or distribution is not None:
             raise ValueError("Catalog-wide mode requires access without a version or distribution target")
-        if not dry_run:
-            raise ValueError("Catalog-wide mode cannot publish to MOSS")
+        if schedule is None and not dry_run:
+            raise ValueError("Manual catalog-wide mode cannot publish to MOSS")
         if limits.probe_bytes > CheckLimits.probe_bytes:
             raise ValueError("Catalog-wide access probes are capped at 1,024 bytes")
     started = monotonic()
@@ -283,7 +289,7 @@ def collect(repo, output, mode, run_iri, *, version=None, distribution=None, lim
     except (OSError, ValueError, requests.RequestException):
         write_summary(output / "summary.md", results, {"Databus": "could not resolve requested registrations"},
                       checker, mode, run_iri, dry_run, version is not None,
-                      catalog_wide=catalog_wide, elapsed=monotonic() - started)
+                      catalog_wide=catalog_wide, scheduled=schedule is not None, elapsed=monotonic() - started)
         raise
     report = output / "observations.ttl"
     for index, reg in enumerate(registrations):
@@ -298,9 +304,10 @@ def collect(repo, output, mode, run_iri, *, version=None, distribution=None, lim
         results.append(result)
         # Keep intermediate reports without reserializing the whole catalog after every probe.
         if not catalog_wide or index % 25 == 0 or index == len(registrations) - 1:
-            write_report(report, results, run_iri, report_only=catalog_wide)
+            write_report(report, results, run_iri, report_only=catalog_wide and dry_run)
     write_summary(output / "summary.md", results, problems, checker, mode, run_iri, dry_run, version is not None,
-                  catalog_wide=catalog_wide, selected_count=selected_count, elapsed=monotonic() - started)
+                  catalog_wide=catalog_wide, scheduled=schedule is not None, selected_count=selected_count,
+                  elapsed=monotonic() - started)
     if not results:
         raise ValueError("No monitoring records produced. See the run summary.")
     return results
@@ -322,11 +329,11 @@ def main():
     parser.add_argument("--publish-enabled", action="store_true", help="Mark the report for the separate publisher")
     args = parser.parse_args()
     if args.schedule and (args.version or args.distribution or args.catalog_wide):
-        parser.error("Scheduled runs use the configured pilot targets")
+        parser.error("Scheduled runs use their configured scope without manual inputs")
     limits = CheckLimits(file_bytes=args.file_bytes, batch_bytes=args.batch_bytes)
-    collect(args.repo, args.output, args.mode or SCHEDULES[args.schedule], args.run_iri,
+    collect(args.repo, args.output, args.mode, args.run_iri,
             version=args.version, distribution=args.distribution, limits=limits,
-            dry_run=not args.publish_enabled, catalog_wide=args.catalog_wide)
+            dry_run=not args.publish_enabled, catalog_wide=args.catalog_wide, schedule=args.schedule)
 
 
 if __name__ == "__main__":
