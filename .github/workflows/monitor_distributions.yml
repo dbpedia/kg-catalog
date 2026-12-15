@@ -3,7 +3,7 @@ name: Monitor KG distribution downloads
 on:
   schedule:
     - cron: "17 4 * * 1" # Catalog-wide access, Mondays at 04:17 UTC
-    - cron: "47 5 1 * *" # Pilot integrity, first day of the month at 05:47 UTC
+    - cron: "47 5 1 * *" # Catalog-wide integrity, first day of the month at 05:47 UTC
   workflow_dispatch:
     inputs:
       mode:
@@ -14,9 +14,12 @@ on:
           - integrity
         default: access
       catalog_wide:
-        description: Check active distributions from latest registered versions (access only, always a dry run)
+        description: Check active distributions from latest registered versions (always a dry run)
         type: boolean
         default: false
+      integrity_dry_run_bytes:
+        description: Optional lower batch byte limit for a manual catalog-wide integrity dry run
+        type: string
       version:
         description: Exact catalog Databus version IRI (leave blank for the pilot)
         type: string
@@ -52,6 +55,7 @@ jobs:
           CHECK_MODE: ${{ inputs.mode }}
           TARGET_VERSION: ${{ inputs.version }}
           TARGET_DISTRIBUTION: ${{ inputs.distribution }}
+          INTEGRITY_DRY_RUN_BYTES: ${{ inputs.integrity_dry_run_bytes }}
           DRY_RUN: ${{ inputs.dry_run }}
           RUN_IRI: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           FILE_BYTES: ${{ vars.KG_MONITOR_FILE_BYTES }}
@@ -66,6 +70,9 @@ jobs:
             if [[ -n "$TARGET_DISTRIBUTION" ]]; then args+=(--distribution "$TARGET_DISTRIBUTION"); fi
             if [[ "$CATALOG_WIDE" == "true" ]]; then
               args+=(--catalog-wide)
+              if [[ -n "$INTEGRITY_DRY_RUN_BYTES" ]]; then
+                args+=(--integrity-dry-run-bytes "$INTEGRITY_DRY_RUN_BYTES")
+              fi
             elif [[ "$DRY_RUN" == "false" ]]; then
               args+=(--publish-enabled)
             fi
