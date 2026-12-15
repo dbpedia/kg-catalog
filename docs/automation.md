@@ -10,7 +10,7 @@ This page documents the automation present in the repository. The descriptions b
 | [`check_and_publish.yml`](../.github/workflows/check_and_publish.yml) | Push to `main` changing KG YAML; manual dispatch | Check non-active URLs, publish selected records to Databus and MOSS, commit YAML updates |
 | [`daily_check.yml`](../.github/workflows/daily_check.yml) | Daily at **01:00 UTC**; manual dispatch | Run KG-specific new-release checkers, commit updates, dispatch publication |
 | [`update_kg_sizes.yml`](../.github/workflows/update_kg_sizes.yml) | Hourly at **:26 UTC**; manual; successful publication workflow completion | Refresh KG size and 180-day update-frequency data in MOSS |
-| [`monitor_distributions.yml`](../.github/workflows/monitor_distributions.yml) | Weekly access, monthly integrity, and manual dispatch | Check pilot files, save the report, and publish observations to MOSS |
+| [`monitor_distributions.yml`](../.github/workflows/monitor_distributions.yml) | Weekly catalog-wide access, daily catalog-wide integrity, and manual dispatch | Check registered files, save the report, and publish observations to MOSS |
 | [`monthly-metadata-release.yml`](../.github/workflows/monthly-metadata-release.yml) | First of month at **06:17 UTC**; manual dispatch | Create metadata-only snapshots with changes, provenance, and GitHub Release assets |
 | [`test-wikimedia-access.yml`](../.github/workflows/test-wikimedia-access.yml) | Manual dispatch | Diagnostic check of Wikimedia dump access through curl and Python requests |
 

@@ -3,7 +3,7 @@ name: Monitor KG distribution downloads
 on:
   schedule:
     - cron: "17 4 * * 1" # Catalog-wide access, Mondays at 04:17 UTC
-    - cron: "47 5 1 * *" # Catalog-wide integrity, first day of the month at 05:47 UTC
+    - cron: "47 5 * * *" # Catalog-wide integrity, daily at 05:47 UTC
   workflow_dispatch:
     inputs:
       mode:
@@ -75,8 +75,8 @@ jobs:
               echo "::error::Select integrity and catalog_wide, and leave the version, distribution, and dry-run byte limit blank to publish catalog-wide integrity."
               exit 1
             fi
-            # Run the same collection and limits as the first-of-month cron.
-            args+=(--schedule "47 5 1 * *" --publish-enabled)
+            # Run the same collection and limits as the daily integrity cron.
+            args+=(--schedule "47 5 * * *" --publish-enabled)
           else
             args+=(--mode "$CHECK_MODE")
             if [[ -n "$TARGET_VERSION" ]]; then args+=(--version "$TARGET_VERSION"); fi
