@@ -306,7 +306,7 @@ class MonitoringRun(unittest.TestCase):
         self.assertCountEqual([item.reason for item in integrity if isinstance(item, CheckSkip)],
                               ["pilot-access-only", "batch-byte-limit", "batch-byte-limit"])
 
-    def test_monthly_integrity_rotates_exact_registrations_and_separates_exclusions(self):
+    def test_daily_integrity_rotates_exact_registrations_and_separates_exclusions(self):
         names = ("a", "b", "c", "large", "missing", "unknown-history")
         regs = {}
         for name in names:
@@ -344,7 +344,7 @@ class MonitoringRun(unittest.TestCase):
                 patch.object(monitoring.DownloadChecks, "_request", side_effect=request):
             for name in ("c", "b", "a"):
                 results = monitoring.collect(self.repo, self.output, None, RUN,
-                                             schedule="47 5 1 * *", dry_run=False,
+                                             schedule="47 5 * * *", dry_run=False,
                                              limits=CheckLimits(file_bytes=10, batch_bytes=10))
                 checked, *skips = results
                 self.assertEqual(checked.registration, regs[name])
@@ -494,9 +494,9 @@ class MonitoringWorkflow(unittest.TestCase):
         self.assertNotIn("--publish-enabled", integrity)
         opt_in = {"EVENT_NAME": "workflow_dispatch", "CHECK_MODE": "integrity",
                   "CATALOG_WIDE": "true", "PUBLISH_CATALOG_INTEGRITY": "true", "DRY_RUN": "true"}
-        monthly = arguments(EVENT_NAME="schedule", SCHEDULE="47 5 1 * *")
-        self.assertEqual(arguments(**opt_in), monthly)
-        self.assertEqual(arguments(**(opt_in | {"DRY_RUN": "false"})), monthly)
+        daily = arguments(EVENT_NAME="schedule", SCHEDULE="47 5 * * *")
+        self.assertEqual(arguments(**opt_in), daily)
+        self.assertEqual(arguments(**(opt_in | {"DRY_RUN": "false"})), daily)
         for invalid in ({"CHECK_MODE": "access"}, {"CATALOG_WIDE": "false"},
                         {"TARGET_VERSION": CATALOG + "/example/core/v1"}, {"TARGET_DISTRIBUTION": "some-file"},
                         {"INTEGRITY_DRY_RUN_BYTES": "250000"}):

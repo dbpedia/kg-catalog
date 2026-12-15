@@ -25,7 +25,7 @@ from update_kg_sizes import CATALOG, complete_rows, latest, term, version_invent
 
 ROOT = Path(__file__).resolve().parents[1]
 WEEKLY_ACCESS = "17 4 * * 1"
-SCHEDULES = {WEEKLY_ACCESS: "access", "47 5 1 * *": "integrity"}
+SCHEDULES = {WEEKLY_ACCESS: "access", "47 5 * * *": "integrity"}
 OPENCITATIONS = f"{CATALOG}/opencitations-index/citation-data"
 PILOT = (
     f"{CATALOG}/hello-world/chucks-data",
