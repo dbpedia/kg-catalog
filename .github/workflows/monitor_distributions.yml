@@ -1,6 +1,8 @@
 name: Monitor KG distribution downloads
 
 on:
+  push:
+    branches: [verification/issue-115-weekly]
   schedule:
     - cron: "17 4 * * 1" # Catalog-wide access, Mondays at 04:17 UTC
     - cron: "47 5 1 * *" # Pilot integrity, first day of the month at 05:47 UTC
@@ -33,6 +35,7 @@ permissions:
 
 jobs:
   checks:
+    if: ${{ github.event_name != 'push' || github.event.created }}
     runs-on: ubuntu-latest
     timeout-minutes: 65
     steps:
@@ -47,7 +50,7 @@ jobs:
       - name: Run distribution checks
         env:
           EVENT_NAME: ${{ github.event_name }}
-          SCHEDULE: ${{ github.event.schedule }}
+          SCHEDULE: ${{ github.event.schedule || '17 4 * * 1' }}
           CATALOG_WIDE: ${{ inputs.catalog_wide }}
           CHECK_MODE: ${{ inputs.mode }}
           TARGET_VERSION: ${{ inputs.version }}
@@ -58,7 +61,7 @@ jobs:
           BATCH_BYTES: ${{ vars.KG_MONITOR_BATCH_BYTES }}
         run: |
           args=(--output monitoring-report --run-iri "$RUN_IRI")
-          if [[ "$EVENT_NAME" == "schedule" ]]; then
+          if [[ "$EVENT_NAME" == "schedule" || "$EVENT_NAME" == "push" ]]; then
             args+=(--schedule "$SCHEDULE" --publish-enabled)
           else
             args+=(--mode "$CHECK_MODE")
@@ -90,7 +93,7 @@ jobs:
 
   publish:
     needs: checks
-    if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.catalog_wide && !inputs.dry_run) }}
+    if: ${{ github.event_name == 'schedule' || (github.event_name == 'push' && github.event.created && github.ref == 'refs/heads/verification/issue-115-weekly') || (github.event_name == 'workflow_dispatch' && !inputs.catalog_wide && !inputs.dry_run) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
