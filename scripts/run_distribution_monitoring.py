@@ -230,6 +230,7 @@ def catalog_summary(results, problems, selected_count, elapsed, mode):
     skips = Counter(result.reason for result in results if isinstance(result, CheckSkip))
     checks = [result for result in results if isinstance(result, CheckResult)]
     success = "readable" if mode == "access" else "match"
+    success_label = "readable" if mode == "access" else "matched"
     failures = Counter((download_host(result.registration.url), result.outcome)
                        for result in checks if result.outcome != success)
     lines = [f"Runtime: **{elapsed:.1f} s** (inventory, probes, and Turtle report)."]
@@ -242,17 +243,17 @@ def catalog_summary(results, problems, selected_count, elapsed, mode):
         f"across **{len({result.registration.group for result in results}):,}** KGs. "
         f"Inventory issues: **{len(problems):,}**.",
         f"Distributions: **{len(results):,}** reconciled, **{active_count:,}** active, "
-        f"**{len(checks):,}** checked, **{len(checks) - sum(failures.values()):,}** {success}, "
+        f"**{len(checks):,}** checked, **{len(checks) - sum(failures.values()):,}** {success_label}, "
         f"**{sum(failures.values()):,}** failed, **{sum(skips.values()):,}** skipped.",
     ]
-    if problems:
-        lines += ["", "### Inventory issues by reason", ""]
-        lines.extend(f"- {code(reason)}: {count:,}"
-                     for reason, count in sorted(Counter(problems.values()).items()))
     if mode == "integrity":
         deferred = skips["batch-byte-limit"] + skips["batch-time-limit"]
         lines.append(f"Run budget: **{deferred:,}** eligible distributions deferred "
                      f"({skips['batch-byte-limit']:,} by bytes, {skips['batch-time-limit']:,} by time).")
+    if problems:
+        lines += ["", "### Inventory issues by reason", ""]
+        lines.extend(f"- {code(reason)}: {count:,}"
+                     for reason, count in sorted(Counter(problems.values()).items()))
     if skips:
         lines += ["", "### Skips by reason", ""]
         lines.extend(f"- {code(reason)}: {count:,}" for reason, count in sorted(skips.items()))
