@@ -16,7 +16,7 @@ from rdflib.exceptions import ParserError
 from rdflib.namespace import RDF
 
 from distribution_checks import CheckLimits, CheckResult, CheckSkip, DownloadChecks
-from distribution_inventory import read_releases, reconcile_version
+from distribution_inventory import MissingYamlRegistration, read_releases, reconcile_version
 from moss_entry import read_entry
 from publish_distribution_observations import MODULE, MON, write_report
 from update_kg_sizes import CATALOG, complete_rows, latest, term, version_inventory
@@ -109,6 +109,8 @@ def resolve_targets(repo, version=None, distribution=None, *, catalog_wide=False
             if not isinstance(metadata, dict):
                 raise ValueError
             registrations.extend(reconcile_version(metadata, release, rows[release]))
+        except MissingYamlRegistration as error:
+            problems[release] = str(error) if catalog_wide else "could not reconcile the Databus release with YAML"
         except (OSError, TypeError, KeyError, ValueError, yaml.YAMLError):
             problems[release] = "could not reconcile the Databus release with YAML"
     if distribution:
@@ -205,6 +207,10 @@ def catalog_summary(results, problems, selected_count, elapsed):
         f"**{len(checks):,}** checked, **{len(checks) - sum(failures.values()):,}** readable, "
         f"**{sum(failures.values()):,}** failed, **{sum(skips.values()):,}** skipped.",
     ]
+    if problems:
+        lines += ["", "### Inventory issues by reason", ""]
+        lines.extend(f"- {code(reason)}: {count:,}"
+                     for reason, count in sorted(Counter(problems.values()).items()))
     if skips:
         lines += ["", "### Skips by reason", ""]
         lines.extend(f"- {code(reason)}: {count:,}" for reason, count in sorted(skips.items()))
@@ -221,10 +227,12 @@ def catalog_summary(results, problems, selected_count, elapsed):
 def write_summary(path, results, problems, checker, mode, run_iri, dry_run, targeted, *,
                   catalog_wide=False, selected_count=None, elapsed=0):
     scope = "catalog-wide" if catalog_wide else "targeted release" if targeted else "pilot"
+    publication = "Dry run (MOSS publication disabled)." if dry_run else "Report prepared for the MOSS publish job."
+    if catalog_wide:
+        publication = "Dry run enforced in catalog-wide mode. The workflow ignores the `dry_run` input."
     lines = [
         "## KG distribution monitoring", "",
-        f"Mode: **{mode}**. Scope: **{scope}**. "
-        + ("Dry run (MOSS publication disabled)." if dry_run else "Report prepared for the MOSS publish job."),
+        f"Mode: **{mode}**. Scope: **{scope}**. {publication}",
         f"Bytes read: **{checker.bytes_received:,}** / **{checker.limits.batch_bytes:,}**. "
         + (f"Access limit per probe: **{checker.limits.probe_bytes:,} bytes**." if catalog_wide
            else f"Integrity limit per file: **{checker.limits.file_bytes:,} bytes**."),
@@ -290,7 +298,7 @@ def collect(repo, output, mode, run_iri, *, version=None, distribution=None, lim
         results.append(result)
         # Keep intermediate reports without reserializing the whole catalog after every probe.
         if not catalog_wide or index % 25 == 0 or index == len(registrations) - 1:
-            write_report(report, results, run_iri)
+            write_report(report, results, run_iri, report_only=catalog_wide)
     write_summary(output / "summary.md", results, problems, checker, mode, run_iri, dry_run, version is not None,
                   catalog_wide=catalog_wide, selected_count=selected_count, elapsed=monotonic() - started)
     if not results:

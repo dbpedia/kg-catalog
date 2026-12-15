@@ -14,7 +14,7 @@ on:
           - integrity
         default: access
       catalog_wide:
-        description: Check active distributions from the latest registered versions without publishing (access only)
+        description: Check active distributions from latest registered versions (access only, always a dry run)
         type: boolean
         default: false
       version:
@@ -24,7 +24,7 @@ on:
         description: One distribution IRI within the supplied version (optional)
         type: string
       dry_run:
-        description: Run checks and save the report without publishing to MOSS
+        description: Skip publishing to MOSS for pilot or targeted checks (ignored for catalog-wide checks)
         type: boolean
         default: true
 

@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 from uuid import uuid4
 
-from rdflib import Graph, URIRef
+from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import RDF
 import requests
 import yaml
@@ -125,11 +125,36 @@ class MonitoringRun(unittest.TestCase):
         summary = (self.output / "summary.md").read_text()
         for fragment in ("Scope: **catalog-wide**", "**2 / 2** selected latest releases",
                          "**4** reconciled, **2** active", "**2** checked", "**2** skipped", "Runtime:",
+                         "Dry run enforced in catalog-wide mode. The workflow ignores the `dry_run` input.",
                          "<code>download.example</code> | <code>networkError</code> | 1", empty, ambiguous):
             self.assertIn(fragment, summary)
         graph = Graph().parse(self.output / "observations.ttl", format="turtle")
         self.assertEqual(sum(1 for _ in graph.subjects(RDF.type, publication.MON.Check)), 2)
         self.assertEqual(sum(1 for _ in graph.subjects(RDF.type, publication.MON.Skip)), 2)
+        self.assertEqual(len(set(graph.subjects(publication.MON.reportOnly, Literal(True)))), 4)
+
+    def test_catalog_reports_confirmed_and_unexplained_inventory_gaps(self):
+        group = CATALOG + "/example"
+        missing_artifact = group + "/missing/v1"
+        missing_release = group + "/core/v2"
+        unresolved = self.add_release(group + "/core", "v1", [
+            ("data.ttl", "https://example.invalid/data", 20),
+        ])
+        self.rows[unresolved][0].pop("file")
+        self.rows[missing_artifact] = [published(missing_artifact, "data.ttl", "https://example.invalid/data")]
+        self.rows[missing_release] = [published(missing_release, "data.ttl", "https://example.invalid/data")]
+        with patch.object(monitoring, "catalog_versions", return_value=(list(self.rows), {})), \
+                patch.object(monitoring, "read_releases", return_value=self.rows), \
+                patch.object(monitoring.DownloadChecks, "_request") as get:
+            with self.assertRaisesRegex(ValueError, "No monitoring records"):
+                monitoring.collect(self.repo, self.output, "access", RUN, catalog_wide=True)
+        get.assert_not_called()
+        summary = (self.output / "summary.md").read_text()
+        for version, reason in ((missing_artifact, "No matching artifact in YAML"),
+                                (missing_release, "No matching release in YAML"),
+                                (unresolved, "could not reconcile the Databus release with YAML")):
+            self.assertIn(f"<code>{reason}</code>: 1", summary)
+            self.assertIn(f"<code>{version}</code>: <code>{reason}</code>", summary)
 
     def test_catalog_access_rejects_integrity_targeting_and_publishing_before_inventory(self):
         with patch.object(monitoring, "resolve_targets") as resolve:
@@ -356,12 +381,19 @@ class MonitoringWorkflow(unittest.TestCase):
         inputs = workflow["on"]["workflow_dispatch"]["inputs"]
         self.assertEqual(inputs["catalog_wide"]["type"], "boolean")
         self.assertEqual(inputs["catalog_wide"]["default"], "false")
+        self.assertIn("always a dry run", inputs["catalog_wide"]["description"])
+        self.assertIn("ignored for catalog-wide", inputs["dry_run"]["description"])
         run_step = next(step for step in steps if step.get("name") == "Run distribution checks")
         self.assertEqual(run_step["env"]["CATALOG_WIDE"], "${{ inputs.catalog_wide }}")
         catalog = arguments(EVENT_NAME="workflow_dispatch", CHECK_MODE="access",
                             CATALOG_WIDE="true", DRY_RUN="false")
         self.assertIn("--catalog-wide", catalog)
         self.assertNotIn("--publish-enabled", catalog)
+        for dry_run in ("true", ""):
+            always_dry = arguments(EVENT_NAME="workflow_dispatch", CHECK_MODE="access",
+                                   CATALOG_WIDE="true", DRY_RUN=dry_run)
+            self.assertIn("--catalog-wide", always_dry)
+            self.assertNotIn("--publish-enabled", always_dry)
         pilot = arguments(EVENT_NAME="workflow_dispatch", CHECK_MODE="access",
                           CATALOG_WIDE="false", DRY_RUN="false")
         self.assertIn("--publish-enabled", pilot)

@@ -31,6 +31,8 @@ Assign a unique observation IRI when the check is executed and persist it with t
 
 ## Provision and publish
 
+Catalog-wide dry-run artifacts mark every check and skip with `mon:reportOnly true`. The publisher accepts those artifacts for offline validation and rejects publication of an artifact containing any marked record before accessing MOSS.
+
 1. On an isolated staging MOSS instance, check `GET /modules/distribution-monitoring`. If it is absent, a MOSS administrator can send the [module descriptor](moss/distribution-monitoring.yml) as `text/yaml` to `POST /modules` using an account with `write-modules` permission. Confirm the returned ID and Turtle format. The monitor itself only needs permission to write monitoring entries for the catalog groups.
 2. Save check results with `write_report(path, results, run_iri)` from `scripts/publish_distribution_observations.py`. Keep that Turtle report for replay. Validate it offline by running `python3 scripts/publish_distribution_observations.py /path/to/report.ttl`. This dry run performs no MOSS reads or writes.
 3. Use a staging report for an approved test group. Set the scoped staging entry credential as `MOSS_KG_CATALOG` and run `python3 scripts/publish_distribution_observations.py /path/to/report.ttl --endpoint "$MOSS_STAGING_URL" --publish`. Read the group entry and run the [example SPARQL query](#query-the-latest-results-independently) anonymously against staging with the test registration. Publish the exact same report again and confirm that it adds zero observations. Publish a second report with a different observation IRI for the same file and confirm both are queryable.
