@@ -1,0 +1,56 @@
+databus-account: knowledge-graph-catalog
+id: artkb
+title: 'ArtKB: A Multimodal Art Knowledge Base for Cultural Heritage'
+abstract: ArtKB is a multimodal knowledge graph for the visual arts with about 1.4M
+  entities and over 8M triples. It models Wikidata art data with the CACAO ontology
+  and links artworks to digital images.
+description: '**ArtKB** is a domain-specific multimodal knowledge graph for the visual
+  arts. An extraction and modelling pipeline ingests visual-arts entities from Wikidata
+  and aligns their classes and properties to the CACAO ontology, which extends CIDOC
+  CRM.
+
+
+  The graph has about 1.4M entities, including 307K physical artefacts, 147K digital
+  artefacts, 76K artists, 2.6K materials, 2.5K museums, 1.1K movements and 1K genres,
+  in over 8M triples. Common relations cover creation events, dimensions, materials,
+  time-spans, depictions, locations, genres and movements. Each artwork is linked to
+  one or more digital images, which supports multimodal uses such as hybrid retrieval,
+  visual similarity search and metadata enrichment.
+
+
+  ArtKB was built by the LINKS Foundation, Flanders Make and KU Leuven. Reference: Blanco
+  et al. (2026), ArtKB: A Multimodal Art Knowledge Base for Cultural Heritage, ESWC
+  2026, LNCS 16550, https://doi.org/10.1007/978-3-032-25159-6_4'
+databus-publish: true
+moss-publish: true
+license: https://opensource.org/license/mit
+homepage: https://zenodo.org/records/17812324
+domains:
+- Media, Culture & Entertainment
+keywords:
+- visual arts
+- cultural heritage
+- artworks
+- CIDOC CRM
+- CACAO ontology
+- multimodal
+- Wikidata
+artifacts:
+- artifact: artkb-rdf
+  title: ArtKB RDF dump
+  abstract: The complete RDF/Turtle dump of the ArtKB knowledge graph.
+  description: The complete RDF/Turtle dump of ArtKB, as published in the ArtKB data
+    release on Zenodo (artkb-rdf.ttl). The accompanying artkb-images.json image list
+    is not RDF and is not included.
+  versions:
+  - version: 2025.12.04
+    title: ArtKB RDF dump 1.0 (2025-12-04)
+    description: Release 1.0 of ArtKB, published on Zenodo on 2025-12-04 (https://doi.org/10.5281/zenodo.17812324).
+    license: https://opensource.org/license/mit
+    distributions:
+    - file: https://zenodo.org/records/17812324/files/artkb-rdf.ttl?download=1
+      format: ttl
+      compression: none
+      status: pending
+      sha256: d8ade27a7042a1f510dc0bdd7c8421b3800e9c35825a7accd9a2467a99dd7e95
+      size: 962765063
