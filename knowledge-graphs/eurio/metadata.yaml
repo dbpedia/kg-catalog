@@ -8,7 +8,7 @@ description: The EURIO Knowledge Graph publishes interconnected CORDIS records a
   research outputs. This artifact is the publisher-provided full N-Quads dump as a
   ZIP archive, not the EURIO ontology alone.
 moss-publish: false
-databus-publish: false
+databus-publish: true
 license: https://commission.europa.eu/legal-notice_en
 homepage: https://cordis.europa.eu/datalab/en
 domains:
@@ -36,7 +36,10 @@ artifacts:
     description: The EURIO Knowledge Graph publishes interconnected CORDIS records
       about EU-funded research projects, participating organisations, programme funding,
       and research outputs. This artifact is the publisher-provided full N-Quads dump
-      as a ZIP archive, not the EURIO ontology alone.
+      as a ZIP archive, not the EURIO ontology alone. The publisher updates
+      this download URL in place. On 2026-12-15 it served the 2026-11-26
+      extraction rather than the bytes recorded for this June version. A
+      separate historical download for the June archive has not been verified.
     license: https://commission.europa.eu/legal-notice_en
     distributions:
     - file: https://cordis.europa.eu/data/cordis-EURIOKnowledgeGraph-nq.zip
@@ -45,3 +48,18 @@ artifacts:
       status: active
       sha256: 37a2ccf520c8c70148c82aff641b19ad2b23769e7b17a1436518b7222128afc6
       size: 1184616717
+  - version: '2026-11-26'
+    title: EURIO Knowledge Graph (CORDIS) - 2026-11-26 extraction
+    abstract: Full CORDIS EURIO N-Quads dump extracted on November 26, 2026.
+    description: The date identifies the publisher's extraction directory
+      extraction_2026_11_26_11_33_14_462 inside the ZIP. CORDIS serves the latest
+      archive at this URL and may replace it. The recorded size and SHA-256
+      describe the archive verified on 2026-12-15.
+    license: https://commission.europa.eu/legal-notice_en
+    distributions:
+    - file: https://cordis.europa.eu/data/cordis-EURIOKnowledgeGraph-nq.zip
+      format: nq
+      compression: zip
+      status: pending
+      sha256: 345fa1bf87483fbc11dd020e5504546f3216ab2f79b654be0e6816da55132204
+      size: 1014742817

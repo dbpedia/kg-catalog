@@ -8,7 +8,7 @@ description: Chemical Entities of Biological Interest maintains chemical concept
   complete OWL ontology is serialized as RDF/XML and published in nightly and monthly
   releases.
 moss-publish: false
-databus-publish: false
+databus-publish: true
 license: https://creativecommons.org/licenses/by/4.0/
 homepage: https://www.ebi.ac.uk/chebi/
 domains:
@@ -32,7 +32,9 @@ artifacts:
     abstract: The full ChEBI OWL ontology, including synonyms and manually curated
       cross-references.
     description: The full ChEBI OWL ontology, including synonyms and manually curated
-      cross-references.
+      cross-references. The upstream current URL is updated in place. The
+      registered bytes are also available as release 257 of the Full Ontology
+      Archive artifact.
     license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://ftp.ebi.ac.uk/pub/databases/chebi/ontology/chebi.owl.gz
@@ -61,3 +63,22 @@ artifacts:
       status: active
       sha256: 68cd441052e8bd31cc6f3d3fd2983b10cc8710f626a05d133343fc0cecb90877
       size: 40219502
+- artifact: full-archive
+  title: ChEBI Full Ontology Archive
+  abstract: Numbered ChEBI Full OWL releases from the EMBL-EBI archive.
+  description: Publisher-provided archived ChEBI Full Ontology releases in RDF/XML.
+  versions:
+  - version: '257'
+    title: ChEBI Full Ontology release 257
+    abstract: Archived ChEBI Full OWL ontology, release 257.
+    description: EMBL-EBI archive copy with OWL version IRI
+      http://purl.obolibrary.org/obo/chebi/257/chebi.owl. The compressed file
+      matches the size and SHA-256 recorded for the original current registration.
+    license: https://creativecommons.org/licenses/by/4.0/
+    distributions:
+    - file: https://ftp.ebi.ac.uk/pub/databases/chebi/archive/rel257/ontology/chebi.owl.gz
+      format: owl
+      compression: gz
+      status: pending
+      sha256: 49591364ed7223b4bc5dc2125ac174468a4a367ab224b8e5b200b12f02880007
+      size: 67906511
