@@ -1,6 +1,6 @@
 databus-account: knowledge-graph-catalog
 id: artkb
-title: 'ArtKB: A Multimodal Art Knowledge Base for Cultural Heritage'
+title: 'ArtKB'
 abstract: ArtKB is a multimodal knowledge graph for the visual arts with about 1.4M
   entities and over 8M triples. It models Wikidata art data with the CACAO ontology
   and links artworks to digital images.
