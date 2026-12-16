@@ -1,0 +1,48 @@
+databus-account: knowledge-graph-catalog
+id: anne-frank-house
+title: Anne Frank House
+abstract: >
+  Linked data describing the Anne Frank House collection
+  of historical materials related to the Frank family.
+
+description: >
+  The Anne Frank House preserves historical material
+  connected to the Frank family, including correspondence,
+  records, objects, photographs and elements of the Secret
+  Annex. Its collection is used in education, museum
+  activities and research.
+
+license: https://creativecommons.org/publicdomain/zero/1.0/
+homepage: https://data.annefrank.org/datasets/Q4452658/collectie
+
+domains:
+  - Media, Culture & Entertainment
+
+keywords:
+  - Anne Frank
+  - cultural heritage
+  - museum collections
+  - history
+  - linked data
+
+databus-publish: true
+moss-publish: true
+
+sparql:
+  - name: main
+    url: https://sparql.ldmax.nl/Q4452658
+
+artifacts:
+  - artifact: collection
+    title: Anne Frank House collection
+    abstract: RDF metadata describing the collection.
+    versions:
+      - version: '2026.11.16'
+        title: Collection RDF dump
+        license: https://creativecommons.org/publicdomain/zero/1.0/
+        distributions:
+          - file: https://www.ldmax.nl/datasets/Q4452658/collectie/resources/collectie.nq.gz
+            format: nq
+            compression: gz
+            status: pending
+            size: 1536271
