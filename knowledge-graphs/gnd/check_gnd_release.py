@@ -2,7 +2,6 @@
 import yaml
 import requests
 import sys
-import subprocess
 import os
 
 
@@ -26,15 +25,9 @@ def main():
     # Extract required metadata fields
     databus_account = data.get("databus-account")
     group_id = data.get("id")
-#    api_key = "bla bla"
-    api_key = os.environ.get(databus_account.upper().replace("-", "_"))
-    
+
     if not databus_account or not group_id:
         print("❌ Missing required fields (databus-account or id) in metadata.yaml")
-        sys.exit(1)
-
-    if not api_key:
-        print(f"⚠️ Warning: API key not provided via environment variable for account {databus_account}")
         sys.exit(1)
 
     try:
@@ -74,21 +67,8 @@ def main():
     except requests.RequestException as e:
         print(f"⚠️ The current GND release is no longer available. (Error accessing file: {e})")
 
-    # Run remove_group.py if file unavailable
-    print("🧹 Running remove_group.py to remove group...")
-    try:
-        result = subprocess.run(
-            ["python3", "scripts/remove_group.py", databus_account, group_id, api_key],
-            capture_output=True,
-            text=True,
-            check=True
-        )
-        print("✅ remove_group.py executed successfully.")
-        print(result.stdout)
-    except subprocess.CalledProcessError as e:
-        print("❌ Error running remove-group.py:")
-        print(e.stderr)
-        sys.exit(1)
+    # Report only: published records are preserved even when files become inaccessible.
+    sys.exit(1)
 
 if __name__ == "__main__":
     main()
