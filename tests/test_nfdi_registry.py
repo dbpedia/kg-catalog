@@ -80,6 +80,27 @@ class RegistryImportTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 importer.write_drafts(repo / "knowledge-graphs", drafts, repo)
 
+    def test_catalog_index_requires_directory_but_accepts_empty_catalog(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            with self.assertRaises(ValueError):
+                importer.catalog_index(repo)
+            (repo / "knowledge-graphs").mkdir()
+            self.assertEqual(importer.catalog_index(repo), [])
+
+    def test_staging_rejects_symlink_escape_before_writing_any_draft(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory) / "repo"
+            catalog = repo / "knowledge-graphs" / "other-kg"
+            catalog.mkdir(parents=True)
+            output = Path(directory) / "drafts"
+            output.mkdir()
+            (output / "other-kg").symlink_to(catalog, target_is_directory=True)
+            with self.assertRaises(ValueError):
+                importer.write_drafts(output, {"example-kg": {}, "other-kg": {}}, repo)
+            self.assertFalse((output / "example-kg" / "metadata.yaml").exists())
+            self.assertFalse((catalog / "metadata.yaml").exists())
+
     @patch.object(importer, "urlopen", side_effect=OSError("offline"))
     def test_registry_failure_is_reported(self, _request):
         with self.assertRaises(OSError):
