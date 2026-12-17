@@ -87,8 +87,11 @@ def normalized(value):
 
 
 def catalog_index(repo):
+    catalog = repo / "knowledge-graphs"
+    if not catalog.is_dir():
+        raise ValueError(f"Catalog directory not found: {catalog}")
     index = []
-    for path in sorted((repo / "knowledge-graphs").glob("*/metadata.yaml")):
+    for path in sorted(catalog.glob("*/metadata.yaml")):
         record = yaml.safe_load(path.read_text(encoding="utf-8"))
         if not isinstance(record, dict):
             raise ValueError(f"Invalid catalog record: {path}")
@@ -208,7 +211,15 @@ def write_drafts(output, drafts, repo):
     source = (repo / "knowledge-graphs").resolve()
     if output == source or source in output.parents:
         raise ValueError("Stage drafts outside knowledge-graphs for review")
-    targets = [(output / kg_id / "metadata.yaml", record) for kg_id, record in drafts.items()]
+    targets = []
+    for kg_id, record in drafts.items():
+        target = output / kg_id / "metadata.yaml"
+        if target.is_symlink():
+            raise ValueError("A draft already exists; choose a new staging directory")
+        target = target.resolve()
+        if output not in target.parents or target == source or source in target.parents:
+            raise ValueError("Draft targets must stay inside the staging directory and outside knowledge-graphs")
+        targets.append((target, record))
     if any(path.exists() for path, _ in targets):
         raise ValueError("A draft already exists; choose a new staging directory")
     for path, record in targets:
