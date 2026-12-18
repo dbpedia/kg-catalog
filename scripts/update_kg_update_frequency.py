@@ -61,14 +61,13 @@ PREFIX databus: <https://dataid.dbpedia.org/databus#>
 PREFIX dct: <http://purl.org/dc/terms/>
 PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 
-SELECT (COUNT(DISTINCT ?versionNum) AS ?updatesLast180Days)
+SELECT (COUNT(DISTINCT ?version) AS ?updatesLast180Days)
 WHERE {{
 
   ?version databus:group <{kg}> ;
-           dct:hasVersion ?versionNum ;
            dct:issued ?issued .
 
-  FILTER(?issued >= NOW() - "P180D"^^xsd:dayTimeDuration)
+  FILTER(?issued >= NOW() - "P180D"^^xsd:dayTimeDuration && ?issued <= NOW())
 
 }}
 """
