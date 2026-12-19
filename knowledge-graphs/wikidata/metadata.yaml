@@ -814,25 +814,25 @@ artifacts:
       compression: bz2
       size: 1208393247
       sha256: abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd
-      status: pending
+      status: active
     - file: https://dumps.wikimedia.org/wikidatawiki/entities/20261218/wikidata-20261218-lexemes-BETA.nt.gz
       format: nt
       compression: gz
       size: 1567303644
       sha256: abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd
-      status: pending
+      status: active
     - file: https://dumps.wikimedia.org/wikidatawiki/entities/20261218/wikidata-20261218-lexemes-BETA.ttl.bz2
       format: ttl
       compression: bz2
       size: 701016323
       sha256: abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd
-      status: pending
+      status: active
     - file: https://dumps.wikimedia.org/wikidatawiki/entities/20261218/wikidata-20261218-lexemes-BETA.ttl.gz
       format: ttl
       compression: gz
       size: 871391149
       sha256: abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd
-      status: pending
+      status: active
 - artifact: all-beta
   title: Wikidata Complete RDF Dump - Beta
   abstract: Beta complete Wikidata RDF dumps containing all entity information representable
