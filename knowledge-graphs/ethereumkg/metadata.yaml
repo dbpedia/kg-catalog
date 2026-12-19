@@ -1,0 +1,105 @@
+databus-account: knowledge-graph-catalog
+id: ethereumkg
+title: Ethereum Knowledge Graph
+abstract: An RDF knowledge graph of 2,608 Ethereum mainnet blocks (17540218 to 17542825)
+  with their transactions, 8,283 contract ABIs and 36,047 Solidity contracts.
+description: 'The **Ethereum Knowledge Graph** represents a range of the Ethereum blockchain
+  as RDF, from block 17540218 to block 17542825.
+
+
+  It has three parts. The block data describes 2,608 blocks and their transactions
+  (gas, fees, senders, receivers, input data) with the Ethereum ontology (https://w3id.org/def/Ethereum/).
+  The ABI data describes the interfaces of 8,283 contracts (functions, events and their
+  inputs) with the Solidity ABI ontology (https://w3id.org/def/SolidityABI/). The Solidity
+  data describes the source structure of 36,047 contracts (functions, arguments, visibility,
+  return values, licenses) with the Solidity ontology (https://w3id.org/def/Solidity#).
+  Transactions link to the ABI of the contract they call.
+
+
+  Each part is published in Turtle and in TriG. The knowledge graph was built by Juan
+  Cano de Benito and Raúl García Castro (Universidad Politécnica de Madrid).'
+databus-publish: true
+moss-publish: true
+license: https://creativecommons.org/licenses/by/4.0/
+homepage: https://zenodo.org/records/17797524
+domains:
+- Economy, Industry & Infrastructure
+keywords:
+- Ethereum
+- blockchain
+- smart contracts
+- Solidity
+- ABI
+- transactions
+- distributed ledger
+artifacts:
+- artifact: ethereumkg-blocks
+  title: Ethereum KG blocks and transactions
+  abstract: Ethereum blocks 17540218 to 17542825 and their transactions, in RDF.
+  description: The 2,608 Ethereum mainnet blocks from 17540218 to 17542825 and their
+    transactions, modelled with the Ethereum ontology. The TriG file places each block
+    in its own named graph.
+  versions:
+  - version: 2025.12.03
+    title: Ethereum KG blocks (2025-12-03)
+    description: Zenodo release of 2025-12-03 (https://doi.org/10.5281/zenodo.17797524).
+    license: https://creativecommons.org/licenses/by/4.0/
+    distributions:
+    - file: https://zenodo.org/records/17797524/files/block.ttl?download=1
+      format: ttl
+      compression: none
+      status: pending
+      sha256: f00dc390cb9f9f056b63abf5136dd5889d944b65eef75bc533e2072cc42a9387
+      size: 1014489744
+    - file: https://zenodo.org/records/17797524/files/block.trig?download=1
+      format: trig
+      compression: none
+      status: pending
+      sha256: 77c19f67fd2a862d521440e902032a803bd6230ac6eb596143a27c2569c0a7bb
+      size: 1586437905
+- artifact: ethereumkg-abi
+  title: Ethereum KG contract ABIs
+  abstract: The ABIs of 8,283 Ethereum contracts, in RDF.
+  description: The application binary interfaces (functions, events and their inputs
+    and outputs) of 8,283 contracts, modelled with the Solidity ABI ontology.
+  versions:
+  - version: 2025.12.03
+    title: Ethereum KG contract ABIs (2025-12-03)
+    description: Zenodo release of 2025-12-03 (https://doi.org/10.5281/zenodo.17797524).
+    license: https://creativecommons.org/licenses/by/4.0/
+    distributions:
+    - file: https://zenodo.org/records/17797524/files/abi.ttl?download=1
+      format: ttl
+      compression: none
+      status: pending
+      sha256: 209113844cafaaa616953f769b87881bc7f0520a652a7ccea8722f7e765dae9b
+      size: 107311483
+    - file: https://zenodo.org/records/17797524/files/abi.trig?download=1
+      format: trig
+      compression: none
+      status: pending
+      sha256: 5c95f9c91153d67e3eeef71dc2921cc9557ce474601a9b7cec4b22cf828d13f0
+      size: 368055558
+- artifact: ethereumkg-solidity
+  title: Ethereum KG Solidity contracts
+  abstract: The source structure of 36,047 Solidity contracts, in RDF.
+  description: The structure of 36,047 Solidity contracts (functions, arguments, visibility,
+    return values and licenses), modelled with the Solidity ontology.
+  versions:
+  - version: 2025.12.03
+    title: Ethereum KG Solidity contracts (2025-12-03)
+    description: Zenodo release of 2025-12-03 (https://doi.org/10.5281/zenodo.17797524).
+    license: https://creativecommons.org/licenses/by/4.0/
+    distributions:
+    - file: https://zenodo.org/records/17797524/files/Solidity.ttl?download=1
+      format: ttl
+      compression: none
+      status: pending
+      sha256: aae83f3bafc3a3d51187d27c97d39ba11f33115573e265457be7e0de841cdaba
+      size: 237505596
+    - file: https://zenodo.org/records/17797524/files/Solidity.trig?download=1
+      format: trig
+      compression: none
+      status: pending
+      sha256: b4a4f8f9eab7afd6a4ebe20a8ef16c0b17c3f2228226e9a691e948faa1e07851
+      size: 692299109
