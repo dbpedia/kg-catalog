@@ -1,0 +1,61 @@
+name: Production MOSS Stage B canary
+
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: Full reviewed feature commit SHA (required for publication)
+        type: string
+        required: false
+      publish:
+        description: Run the approved production MOSS writes
+        type: boolean
+        default: false
+      lifecycle_only:
+        description: Create, verify and delete just the approved KG test entry
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ inputs.publish && 'kg-catalog-moss-writers' || 'kg-catalog-stage-b-dry-run' }}
+  queue: max
+
+jobs:
+  canary:
+    if: github.repository == 'dbpedia/kg-catalog' && github.ref == 'refs/heads/feature/issue-149-stage-b'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Require the reviewed revision for publication
+        if: inputs.publish
+        env:
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+        run: test "$REVIEWED_SHA" = "$GITHUB_SHA"
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install catalog dependencies
+        run: python -m pip install 'requests>=2.31,<3' 'rdflib>=7,<8' 'PyYAML>=6,<7'
+      - name: Validate canary offline
+        run: |
+          python scripts/test_production_moss.py
+          python -m unittest discover -s tests -p test_moss_stage_b.py -v
+      - name: Prepare browser for post-publication verification
+        if: inputs.publish && !inputs.lifecycle_only
+        run: |
+          python -m pip install 'playwright==1.66.1'
+          python -m playwright install --with-deps chromium --only-shell
+      - name: Run the approved production API test
+        if: inputs.publish
+        env:
+          MOSS_KG_CATALOG_PROD: ${{ secrets.MOSS_KG_CATALOG_PROD }}
+        run: python scripts/test_production_moss.py ${{ inputs.lifecycle_only && '--lifecycle' || '--publish' }}
+      - name: Verify published revision from catalog origin
+        if: inputs.publish && !inputs.lifecycle_only
+        run: python scripts/verify_moss_canary_browser.py

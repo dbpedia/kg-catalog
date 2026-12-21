@@ -1,0 +1,8 @@
+@prefix db: <https://dataid.dbpedia.org/databus#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix schema: <https://schema.org/> .
+
+<https://databus.dbpedia.org/kg-catalog-api-test/issue-149-stage-b-kg>
+    a db:Group ;
+    dct:description "Synthetic MOSS API test for KG Catalog issue #149" ;
+    schema:keywords "issue-149-stage-b-v1" .

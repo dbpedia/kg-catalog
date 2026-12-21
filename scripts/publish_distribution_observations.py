@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from rdflib import Graph, Literal, Namespace, URIRef
+from rdflib.compare import isomorphic
 from rdflib.namespace import RDF, XSD
 
 from distribution_checks import CheckResult, CheckSkip
@@ -214,7 +215,7 @@ def append_observations(existing, incoming):
     return added
 
 
-def publish_report(path, *, endpoint=ENDPOINT, dry_run=True):
+def publish_report(path, *, endpoint=ENDPOINT, dry_run=True, expected_entries=None):
     endpoint = str(_web_iri(endpoint)).rstrip("/")
     parsed = urlsplit(endpoint)
     if parsed.scheme != "https" or parsed.path or parsed.query or parsed.fragment:
@@ -223,12 +224,20 @@ def publish_report(path, *, endpoint=ENDPOINT, dry_run=True):
     reports = reports_by_group(graph)
     if not dry_run and (None, MON.reportOnly, Literal(True)) in graph:
         raise ValueError("Catalog-wide reports are report-only and cannot be published to MOSS")
+    if expected_entries is not None and set(reports) != set(expected_entries):
+        raise ValueError("Unexpected monitoring publication target")
     counts = {}
     for group, incoming in sorted(reports.items()):
         if dry_run:
             counts[group] = len(set(incoming.subjects()))
             continue
-        existing = read_entry(group, MODULE, allow_missing=True, endpoint=endpoint)
+        if expected_entries is None:
+            existing = read_entry(group, MODULE, allow_missing=True, endpoint=endpoint)
+        else:
+            before = expected_entries[group]
+            existing = read_entry(group, MODULE, endpoint=endpoint, require_absent=not before)
+            if not isomorphic(existing, before):
+                raise ValueError("Monitoring entry changed before publication")
         counts[group] = append_observations(existing, incoming)
         if counts[group]:
             save_entry(group, MODULE, existing, endpoint=endpoint)

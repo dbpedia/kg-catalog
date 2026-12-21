@@ -1,0 +1,17 @@
+@prefix mon: <https://kg-catalog.dbpedia.org/ns/monitoring#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:uuid:14900000-0000-4000-8000-000000000002>
+    a mon:Check ;
+    mon:group <https://databus.dbpedia.org/knowledge-graph-catalog/issue-149-stage-b-monitor> ;
+    mon:version <https://databus.dbpedia.org/knowledge-graph-catalog/issue-149-stage-b-monitor/fixture/2026-12-21> ;
+    mon:distribution <https://databus.dbpedia.org/knowledge-graph-catalog/issue-149-stage-b-monitor/fixture/2026-12-21#sample.ttl> ;
+    mon:file <https://databus.dbpedia.org/knowledge-graph-catalog/issue-149-stage-b-monitor/fixture/2026-12-21/sample.ttl> ;
+    mon:sourceUrl <https://example.invalid/kg-catalog-issue-149/sample.ttl> ;
+    mon:run <https://github.com/dbpedia/kg-catalog/issues/149#stage-b-synthetic-fixture> ;
+    mon:checkedAt "2026-12-21T00:01:00Z"^^xsd:dateTime ;
+    mon:checkType mon:integrity ;
+    mon:outcome mon:timeout ;
+    mon:method "GET" ;
+    mon:accessContext mon:anonymous ;
+    mon:bytesReceived 0 .

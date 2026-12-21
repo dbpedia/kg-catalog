@@ -1,0 +1,4 @@
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+
+<https://databus.dbpedia.org/kg-catalog-api-test/issue-149-stage-b-total>
+    dcat:byteSize "8192" .
