@@ -1,0 +1,22 @@
+name: Production MOSS Stage B canary
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: Full reviewed feature commit SHA (required for publication)
+        type: string
+        required: false
+      publish:
+        description: Run the approved production MOSS writes
+        type: boolean
+        default: false
+      lifecycle_only:
+        description: Create, verify and delete just the approved KG test entry
+        type: boolean
+        default: false
+permissions: {}
+jobs:
+  registered:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Registration only. Select the reviewed feature branch for testing."
