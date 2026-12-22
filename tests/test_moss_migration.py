@@ -143,6 +143,28 @@ class BackupAndApply(unittest.TestCase):
         self.assertEqual(observations, [{"Check": 1, "Skip": 1}])
         self.save.assert_not_called()
 
+    def test_backup_seal_follows_evidence_and_directory_sync(self):
+        order = Mock()
+        with (
+            patch.object(migration, "write_durable", wraps=migration.write_durable) as write,
+            patch.object(migration, "sync_directory", wraps=migration.sync_directory) as sync,
+        ):
+            order.attach_mock(write, "write")
+            order.attach_mock(sync, "sync")
+            self.capture()
+        steps = [(call[0], call.args[0]) for call in order.mock_calls]
+        self.assertEqual(steps[0], ("sync", self.directory.parent))
+        self.assertEqual(steps[-4:], [
+            ("write", self.directory / "manifest.json"), ("sync", self.directory),
+            ("write", self.directory / "manifest.sha256"), ("sync", self.directory),
+        ])
+        for side in ("source", "destination"):
+            folder = self.directory / side
+            writes = [i for i, (op, path) in enumerate(steps) if op == "write" and path.parent == folder]
+            self.assertTrue(writes)
+            self.assertLess(max(writes), steps.index(("sync", folder)))
+            self.assertLess(steps.index(("sync", folder)), len(steps) - 4)
+
     def test_index_divergence_is_archived_but_blocks_writes(self):
         def divergent(origin, key, graph, *, save_index=None):
             self.check_index(origin, key, graph, save_index=save_index)
@@ -283,6 +305,19 @@ class BackupAndApply(unittest.TestCase):
         self.assertEqual(self.save.call_count, 3)
         journal = [json.loads(line) for line in (self.directory / "journal.jsonl").read_text().splitlines()]
         self.assertEqual(journal[1]["phase"], "verified-after-uncertain-save")
+
+    def test_resume_verifies_acknowledged_save_before_stopping_for_source_change(self):
+        fingerprint, _ = self.capture()
+        first = sorted(INCLUDED)[0]
+        with patch.object(migration, "wait_for_index", side_effect=RuntimeError("poll interrupted")):
+            with self.assertRaisesRegex(RuntimeError, "poll interrupted"):
+                migration.apply(self.directory, fingerprint)
+        self.live[DEV][first] = Graph().parse(data="<urn:new> <urn:statement> 1 .", format="turtle")
+        with self.assertRaisesRegex(ValueError, "Development changed since backup"):
+            migration.apply(self.directory, fingerprint)
+        self.save.assert_called_once()
+        journal = [json.loads(line) for line in (self.directory / "journal.jsonl").read_text().splitlines()]
+        self.assertEqual([row["phase"] for row in journal], ["save-started", "save-acknowledged", "verified-created"])
 
     def test_uncertain_save_with_entry_still_absent_is_not_retried(self):
         fingerprint, _ = self.capture()

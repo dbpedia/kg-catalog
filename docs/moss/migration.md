@@ -50,7 +50,8 @@ the plan lists the divergence. Resolve it before applying the copy.
 
 Keep `manifest.json`, `manifest.sha256`, both evidence directories and any
 journal together. Store a separate copy of the reviewed manifest digest.
-The manifest is sealed only after both captures succeed. If it is absent
+The manifest is sealed after both captures succeed and their files and
+directories have been synced to storage. If it is absent
 or fails verification, preserve the incomplete output for diagnosis and
 capture again in a new directory. Development stays operational during
 capture, so the pair is a record of what was read over an interval.
@@ -120,8 +121,9 @@ the manifest SHA, journal and query results in the handoff.
 ## Recovery, deltas and rollback
 
 - After interruption, keep the same sealed backup and `journal.jsonl`.
-  Inspect the failed entry and any earlier successes. A matching live graph
-  is verified and skipped on resumption. If the save acknowledgement was
+  Inspect the failed entry and any earlier successes. On resumption, any
+  recorded save is first checked against the sealed graph. A development
+  change can stop further creates after that verification. If the save acknowledgement was
   lost, the journal marks the match `verified-after-uncertain-save`.
   Treat ownership of that entry as unresolved for rollback. An earlier save attempt followed
   by absence is unresolved and blocks an automatic retry, even if the
@@ -133,9 +135,12 @@ the manifest SHA, journal and query results in the handoff.
   production state. Do not remove destination data because it disappeared
   from source. Before cutover, drain queued writers and reports, coordinate
   a brief writer pause, and verify a final reconciled baseline.
-- To roll back, use the pre-apply destination backup and journal. Before
-  restoring or removing anything, compare the live graph with the graph
-  the migration saved and get separate approval. Preserve external edits
+- To roll back, use the pre-apply destination backup and journal. Obtain
+  separate approval and a production write reservation that covers live RDF
+  comparison, removal or restoration, and storage and SPARQL verification.
+  Compare the live graph again immediately before the authorized action. If
+  the reservation lapses, stop and reacquire it before checking again.
+  Preserve external edits
   and stop on discrepancies. Establish creation from an absent destination
   baseline and the journal. Resolve any lost acknowledgement independently
   before considering deletion. A migration-created entry may be deleted

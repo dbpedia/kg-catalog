@@ -45,6 +45,21 @@ def json_bytes(value):
     return (json.dumps(value, indent=2, sort_keys=True) + "\n").encode()
 
 
+def write_durable(path, body):
+    with path.open("wb") as handle:
+        handle.write(body)
+        handle.flush()
+        os.fsync(handle.fileno())
+
+
+def sync_directory(path):
+    descriptor = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
 def turtle(payload, base):
     return Graph().parse(data=payload, format="turtle", publicID=base)
 
@@ -302,6 +317,7 @@ def capture(output, revision):
     include, exclude = approved_scope()
     started = timestamp()
     output.mkdir()
+    sync_directory(output.parent)
     manifest = {"schema": SCHEMA_VERSION, "started_utc": started, "source_revision": revision,
                 "include": sorted(include), "backup_only": sorted(exclude), "instances": {}}
     for side, origin in ORIGINS.items():
@@ -311,7 +327,7 @@ def capture(output, revision):
         files = {}
 
         def store(name, body):
-            (folder / name).write_bytes(body)
+            write_durable(folder / name, body)
             files[name] = digest(body)
 
         for module in sorted(MODULES):
@@ -354,12 +370,15 @@ def capture(output, revision):
                                 "entry_file": entry_file, "raw_file": raw_file, "index_file": index_file})
         if discover(origin) != found:
             raise ValueError(f"MOSS inventory changed during capture: {origin}")
+        sync_directory(folder)
         manifest["instances"][side] = {"origin": origin, "entries": entries, "files": files,
                                        "reconciled_inventory": sorted(found)}
     manifest["completed_utc"] = timestamp()
     payload = json_bytes(manifest)
-    (output / "manifest.json").write_bytes(payload)
-    (output / "manifest.sha256").write_text(f"{digest(payload)}  manifest.json\n", encoding="ascii")
+    write_durable(output / "manifest.json", payload)
+    sync_directory(output)
+    write_durable(output / "manifest.sha256", f"{digest(payload)}  manifest.json\n".encode("ascii"))
+    sync_directory(output)
 
 
 def load_backup(directory):
@@ -517,11 +536,15 @@ def apply(directory, confirm):
     with (directory / "journal.jsonl").open("a+", encoding="utf-8") as journal:
         fcntl.flock(journal, fcntl.LOCK_EX | fcntl.LOCK_NB)
         # Persist creation of the journal before the first save intent.
-        descriptor = os.open(directory, os.O_RDONLY)
-        try:
-            os.fsync(descriptor)
-        finally:
-            os.close(descriptor)
+        sync_directory(directory)
+
+        def record_phase(key, phase):
+            entry = {"time_utc": timestamp(), "backup_sha256": fingerprint,
+                     "resource": key[0], "module": key[1], "phase": phase}
+            journal.write(json.dumps(entry) + "\n")
+            journal.flush()
+            os.fsync(journal.fileno())
+
         journal.seek(0)
         history = {}
         for line in journal:
@@ -538,6 +561,18 @@ def apply(directory, confirm):
                 raise ValueError("Unexpected migration journal record")
             history[key] = phase
 
+        for key, phase in history.items():
+            if phase in VERIFIED_PHASES:
+                continue
+            expected = graphs["source"][key]
+            _, _, destination = inspect(PRODUCTION_ORIGIN, key)
+            if not equivalent(destination, expected):
+                raise ValueError(f"A prior attempt is not reconciled; do not retry an uncertain save: {key}")
+            wait_for_index(PRODUCTION_ORIGIN, key, expected)
+            verified = "verified-created" if phase == "save-acknowledged" else "verified-after-uncertain-save"
+            record_phase(key, verified)
+            history[key] = verified
+
         for origin in ORIGINS.values():
             if discover(origin) - actions.keys():
                 raise ValueError(f"Unreviewed entries appeared after backup at {origin}")
@@ -551,27 +586,15 @@ def apply(directory, confirm):
             if action == "backup-only":
                 continue
 
-            def record(phase):
-                entry = {"time_utc": timestamp(), "backup_sha256": fingerprint,
-                         "resource": key[0], "module": key[1], "phase": phase}
-                journal.write(json.dumps(entry) + "\n")
-                journal.flush()
-                os.fsync(journal.fileno())
-
             expected = graphs["source"][key]
             _, _, source = inspect(DEVELOPMENT_ORIGIN, key)
             if not equivalent(source, expected):
                 raise ValueError(f"Development changed since backup; capture and reconcile deltas: {key}")
             _, _, destination = inspect(PRODUCTION_ORIGIN, key)
-            previous = history.get(key)
             if equivalent(destination, expected):
                 wait_for_index(PRODUCTION_ORIGIN, key, expected)
-                if previous == "save-started":
-                    record("verified-after-uncertain-save")
-                elif previous == "save-acknowledged":
-                    record("verified-created")
-                elif previous not in VERIFIED_PHASES:
-                    record("verified-existing")
+                if key not in history:
+                    record_phase(key, "verified-existing")
                 continue
             if destination is not None or action == "already-matches":
                 raise ValueError(f"Production conflict; no replacement performed: {key}")
@@ -582,14 +605,14 @@ def apply(directory, confirm):
             _, _, destination = inspect(PRODUCTION_ORIGIN, key)
             if destination is not None:
                 raise ValueError(f"Production changed during preflight; no replacement performed: {key}")
-            record("save-started")
+            record_phase(key, "save-started")
             save_entry(*key, expected, endpoint=PRODUCTION_ORIGIN)
-            record("save-acknowledged")
+            record_phase(key, "save-acknowledged")
             _, _, destination = inspect(PRODUCTION_ORIGIN, key)
             if not equivalent(destination, expected):
                 raise ValueError(f"Saved RDF did not match; inspect before retrying: {key}")
             wait_for_index(PRODUCTION_ORIGIN, key, expected)
-            record("verified-created")
+            record_phase(key, "verified-created")
 
 
 def main():
