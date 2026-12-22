@@ -32,14 +32,14 @@ keywords:
 sparql: []
 artifacts:
 - artifact: global
-  title: IICONGRAPHglobal
+  title: global
   abstract: Iconographic and iconological statements from ArCo and Wikidata combined.
   description: The IICONGRAPHglobal subset, which merges the re-engineered iconographic
     and iconological statements of ArCo and Wikidata.
   versions:
-  - version: '1.0'
-    title: IICONGRAPHglobal 1.0
-    description: Version 1.0 of IICONGRAPH (Zenodo record 10294589, published 2023-12-08).
+  - version: '2023-12-08'
+    title: global 2023-12-08
+    description: Zenodo record 10294589 (version 1.0), published 2023-12-08.
     license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/10294589/files/iicongraphglobal.ttl
@@ -49,14 +49,14 @@ artifacts:
       sha256: c375a2e571dc65fcd98814a797b064da7d3197a2a98fce669c57c19651dd2dd4
       size: 1723271723
 - artifact: arco
-  title: IICONGRAPHarco
+  title: arco
   abstract: Iconographic and iconological statements re-engineered from ArCo.
   description: The IICONGRAPHarco subset, limited to the statements that originate from
     ArCo.
   versions:
-  - version: '1.0'
-    title: IICONGRAPHarco 1.0
-    description: Version 1.0 of IICONGRAPH (Zenodo record 10294589, published 2023-12-08).
+  - version: '2023-12-08'
+    title: arco 2023-12-08
+    description: Zenodo record 10294589 (version 1.0), published 2023-12-08.
     license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/10294589/files/iicongraph-arco.ttl
@@ -66,14 +66,14 @@ artifacts:
       sha256: dee9a616ea8e2dc19a6c6c4b1781124ee7066b04660681122c0912b03f6fe239
       size: 27285981
 - artifact: wikidata
-  title: IICONGRAPHwikidata
+  title: wikidata
   abstract: Iconographic and iconological statements re-engineered from Wikidata.
   description: The IICONGRAPHwikidata subset, limited to the statements that originate
     from Wikidata.
   versions:
-  - version: '1.0'
-    title: IICONGRAPHwikidata 1.0
-    description: Version 1.0 of IICONGRAPH (Zenodo record 10294589, published 2023-12-08).
+  - version: '2023-12-08'
+    title: wikidata 2023-12-08
+    description: Zenodo record 10294589 (version 1.0), published 2023-12-08.
     license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/10294589/files/iicongraphwikidata.ttl
