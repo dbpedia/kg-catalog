@@ -102,6 +102,19 @@ class MossEntryTargets(unittest.TestCase):
                 moss_entry.read_entry(GROUP, "kg-metadata", endpoint=PROD)
             get.assert_called_once()
 
+    def test_development_entry_refuses_cross_origin_redirects(self):
+        for status in (200, 404):
+            with self.subTest(status=status):
+                reply = http(status, "text/turtle", f"<{GROUP}> <urn:statement> 1 .".encode())
+                reply.history = [http(302)]
+                reply.url = PROD + ENTRY
+                with patch.object(requests, "get", return_value=reply):
+                    with self.assertRaisesRegex(ValueError, "redirected to a different origin"):
+                        moss_entry.read_entry(GROUP, "kg-metadata", allow_missing=True, endpoint=DEV)
+                    reply.url = DEV + ENTRY + "?format=turtle"
+                    graph = moss_entry.read_entry(GROUP, "kg-metadata", allow_missing=True, endpoint=DEV)
+                self.assertEqual(len(graph), 1 if status == 200 else 0)
+
     def test_each_exact_origin_uses_only_its_credential(self):
         env = {"MOSS_KG_CATALOG": "dev-key", "MOSS_KG_CATALOG_PROD": "prod-key",
                "MOSS_STAGING_API_KEY": "staging-key"}
@@ -190,6 +203,20 @@ class CatalogTools(unittest.TestCase):
                 monitor.collect(ROOT, output, "access", RUN)
             self.assertEqual(follow_up.call_args.kwargs["endpoint"], PROD)
             target.read_moss_report(output / "observations.ttl", PROD, required=True)
+
+    def test_interrupted_monitoring_retains_verified_checkpoint(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {ENV: "production"}, clear=True):
+            output = Path(tmp)
+            original = check("access", "readable", 1)
+            with (
+                patch.object(monitor, "resolve_targets", return_value=([REGISTRATION, REGISTRATION], {}, 2)),
+                patch.object(monitor.DownloadChecks, "check_access", side_effect=[original, requests.Timeout]),
+                self.assertRaises(requests.Timeout),
+            ):
+                monitor.collect(ROOT, output, "access", RUN)
+            payload = target.read_moss_report(output / "observations.ttl", PROD, required=True)
+            self.assertEqual(set(Graph().parse(data=payload, format="turtle").subjects()),
+                             {URIRef(original.observation_id)})
 
     def test_integrity_history_and_repeat_failure_reads_use_selected_origin(self):
         checker = Mock()
@@ -371,6 +398,21 @@ class MonthlyMossExport(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "incomplete or unexpected"):
                         exporter.request(PROD + RAW, timeout=5, retries=0)
                 reply.read.assert_not_called()
+
+    def test_direct_kg_export_refuses_stale_discovery_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            provenance = out / "provenance"
+            provenance.mkdir()
+            (provenance / "discovery.json").write_text("{}", encoding="utf-8")
+            with (
+                patch.dict(os.environ, {ENV: "production"}, clear=True),
+                patch.object(sys, "argv", ["fetch_moss_catalog.py", "--output", str(out), "--kg", "example"]),
+                patch.object(exporter, "request") as get,
+                self.assertRaises(SystemExit),
+            ):
+                exporter.main()
+            get.assert_not_called()
 
     def test_production_export_cannot_publish_empty_discovery(self):
         with patch.object(exporter, "request", return_value=(b'{"results":{"bindings":[]}}', "application/sparql-results+json")):

@@ -115,6 +115,8 @@ def main():
     provenance = out / 'provenance'
     provenance.mkdir(parents=True, exist_ok=True)
     if args.kg:
+        if any((provenance / name).exists() for name in ('discovery.sparql', 'discovery.json')):
+            p.error('Use a clean output directory for a direct KG export when discovery evidence exists')
         groups = {validate_group(GROUP_PREFIX + kg): GROUP_PREFIX + kg for kg in args.kg}
         LOG.info('Direct KG test mode: %d groups (no SPARQL discovery)', len(groups))
     else:

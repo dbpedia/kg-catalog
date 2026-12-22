@@ -156,7 +156,7 @@ class SaveContract(unittest.TestCase):
         graph.add((entry, moss.MOSS.extends, SUBJECT))
         graph.add((entry, NOTE, Literal("keep")))
         graph.add((entry, RDF.type, URIRef("urn:other-type")))
-        response = Mock(status_code=200, content=graph.serialize(format="turtle", encoding="utf-8"))
+        response = Mock(status_code=200, history=[], content=graph.serialize(format="turtle", encoding="utf-8"))
         with patch.object(requests, "get", return_value=response):
             preserved = moss.read_entry(KG, "kg-metadata")
         self.assertEqual(set(preserved), {(entry, NOTE, Literal("keep")),

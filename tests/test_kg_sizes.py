@@ -108,7 +108,7 @@ class RegisteredSizes(unittest.TestCase):
     def test_catalog_initialization_and_update(self):
         module = "kg-catalog-metadata"
         resource = URIRef(sizes.CATALOG)
-        missing = Mock(status_code=404)
+        missing = Mock(status_code=404, history=[])
         with patch.object(requests, "get", return_value=missing), patch.object(sizes, "save_entry") as save:
             sizes.publish_size(sizes.CATALOG, module, 42)
             graph = save.call_args[0][2]
@@ -156,11 +156,11 @@ class RegisteredSizes(unittest.TestCase):
                 save.assert_not_called()
 
     def test_moss_errors_and_partial_reads_are_not_missing_entries(self):
-        for response in [Mock(status_code=403), Mock(status_code=500)]:
+        for response in [Mock(status_code=403, history=[]), Mock(status_code=500, history=[])]:
             response.raise_for_status.side_effect = requests.HTTPError
             with patch.object(requests, "get", return_value=response), self.assertRaises(requests.HTTPError):
                 moss_entry.read_entry(sizes.CATALOG, "kg-catalog-metadata", allow_missing=True)
-        with patch.object(requests, "get", return_value=Mock(status_code=206)), self.assertRaises(ValueError):
+        with patch.object(requests, "get", return_value=Mock(status_code=206, history=[])), self.assertRaises(ValueError):
             moss_entry.read_entry(KG, "kg-metadata")
         failed = Mock()
         failed.raise_for_status.side_effect = requests.HTTPError

@@ -21,6 +21,11 @@ def read_entry(resource, module, allow_missing=False, *, endpoint=None):
     url = f"{endpoint}/entries/{path}"
     options = {"allow_redirects": False} if endpoint == PRODUCTION_ENDPOINT else {}
     response = requests.get(url, headers={"Accept": "text/turtle"}, timeout=60, **options)
+    if response.history:
+        expected = urlsplit(url)
+        actual = urlsplit(response.url)
+        if (expected.scheme, expected.netloc) != (actual.scheme, actual.netloc):
+            raise ValueError("MOSS entry read was redirected to a different origin")
     if endpoint == PRODUCTION_ENDPOINT:
         if allow_missing and production_entry_is_absent(response, url, path):
             return Graph()

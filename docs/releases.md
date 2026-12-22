@@ -30,7 +30,8 @@ checks the current export's entry and content URLs against that origin before
 recording it in `metadata_sources.level`. An earlier development archive can
 still serve as the comparison baseline for a production candidate. Development
 remains the default. If a local read-only export uses `--base-url`, give the
-builder the same origin with `--moss-base-url`.
+builder the same origin with `--moss-base-url`. Use a clean export directory
+for a direct `--kg` export to avoid mixing in earlier discovery evidence.
 
 ## Generated assets
 

@@ -100,7 +100,7 @@ class ObservationPublication(unittest.TestCase):
         def read(url, **kwargs):
             self.assertEqual(url, f"{STAGING}/entries/{GROUP.split('://', 1)[1]}/{publication.MODULE}")
             self.assertEqual(kwargs["headers"], {"Accept": "text/turtle"})
-            return Mock(status_code=200, content=stored[0])
+            return Mock(status_code=200, history=[], content=stored[0])
 
         def save(url, **kwargs):
             self.assertEqual(url, f"{STAGING}/api/v1/save-entry")

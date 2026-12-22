@@ -357,12 +357,12 @@ def collect(repo, output, mode, run_iri, *, version=None, distribution=None, lim
         # Keep intermediate reports without reserializing the whole catalog after every probe.
         if not catalog_wide or index % 25 == 0 or index == len(registrations) - 1:
             write_report(report, results, run_iri, report_only=catalog_wide and dry_run)
+            bind_report_origin(report, endpoint)
     write_summary(output / "summary.md", results, problems, checker, mode, run_iri, dry_run, version is not None,
                   catalog_wide=catalog_wide, scheduled=schedule is not None, selected_count=selected_count,
                   elapsed=monotonic() - started, endpoint=endpoint)
     if not results:
         raise ValueError("No monitoring records produced. See the run summary.")
-    bind_report_origin(report, endpoint)
     return results
 
 
