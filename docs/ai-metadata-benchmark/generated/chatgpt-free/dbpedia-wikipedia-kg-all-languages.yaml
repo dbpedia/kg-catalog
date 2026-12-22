@@ -1,0 +1,17 @@
+databus-account: knowledge-graph-catalog
+id: dbpedia-wikipedia-kg-all-languages
+title: DBpedia Wikipedia Knowledge Graph (All Languages)
+abstract: A global, cross-domain knowledge graph containing cleaned data extracted from Wikipedia editions in all languages and Wikidata.
+description: DBpedia is a large, interconnected Linked Open Data knowledge graph built from structured information extracted from Wikipedia. Its main knowledge graph encompasses cleaned data from Wikipedia in all languages and Wikidata. It provides a freely available resource for research, industry, and applications using linked data.
+homepage: https://dbpedia.org
+domains:
+  - Cross-domain
+keywords:
+  - DBpedia
+  - Wikipedia
+  - Wikidata
+  - linked open data
+  - knowledge graph
+  - multilingual data
+databus-publish: false
+moss-publish: false

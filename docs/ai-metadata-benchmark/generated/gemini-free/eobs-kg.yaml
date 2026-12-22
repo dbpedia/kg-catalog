@@ -1,0 +1,15 @@
+databus-account: knowledge-graph-catalog
+id: eobs-kg
+title: EOBS Climate Knowledge Graph
+abstract: Climate knowledge graph dataset published on Kaggle under DOI 10.34740/kaggle/ds/10081642.
+description: EOBS Climate Knowledge Graph hosted via Kaggle and identified by DOI 10.34740/kaggle/ds/10081642.
+homepage: https://doi.org/10.34740/kaggle/ds/10081642
+domains:
+  - Geography & Environment
+keywords:
+  - climate
+  - knowledge graph
+  - eobs
+  - kaggle
+moss-publish: false
+databus-publish: false

@@ -1,0 +1,41 @@
+databus-account: knowledge-graph-catalog
+id: dblp
+title: dblp Computer Science Bibliography
+abstract: An open indexing service and knowledge graph providing quality-checked bibliographic metadata on computer science journals, proceedings, monographs, authors, and publication venues.
+description: The dblp computer science bibliography is an open indexing service and knowledge graph of the computer science community. It provides curated bibliographic metadata and identifiers for major computer science journals, proceedings, monographs, their authors, and publication venues.
+homepage: https://drops.dagstuhl.de/entities/collection/dblp
+domains:
+  - Publications, Education & Research
+keywords:
+  - computer science
+  - bibliography
+  - knowledge graph
+  - bibliographic metadata
+  - open data
+databus-publish: false
+moss-publish: false
+artifacts:
+  - artifact: rdf-snapshot
+    title: RDF Snapshot
+    abstract: Complete dblp RDF/N-Triple data in a single file.
+    versions:
+      - version: 2026-12-01
+        title: dblp computer science bibliography – Monthly Snapshot RDF/N-Triple Release of December 2026
+        license: https://creativecommons.org/publicdomain/zero/1.0/
+        distributions:
+          - file: https://drops.dagstuhl.de/storage/artifacts/dblp/rdf/2026/dblp-2026-12-01.nt.gz
+            format: nt
+            compression: gz
+            status: pending
+  - artifact: xml-snapshot
+    title: XML Snapshot
+    abstract: Complete raw dblp XML record data in a single file.
+    versions:
+      - version: 2026-12-01
+        title: dblp computer science bibliography – Monthly Snapshot XML Release of December 2026
+        license: https://creativecommons.org/publicdomain/zero/1.0/
+        distributions:
+          - file: https://drops.dagstuhl.de/storage/artifacts/dblp/xml/2026/dblp-2026-12-01.xml.gz
+            format: xml
+            compression: gz
+            status: pending

@@ -1,0 +1,18 @@
+databus-account: knowledge-graph-catalog
+id: caligraph
+title: CaLiGraph
+abstract: A large semantic knowledge graph constructed from Wikipedia categories and listings, using DBpedia resources for knowledge extraction.
+description: CaLiGraph is a large semantic knowledge graph derived from Wikipedia categories and listings. The project provides an extraction pipeline that uses DBpedia resources and transformer-based models. The resulting knowledge graph is serialized in N-Triples format.
+license: https://www.gnu.org/licenses/gpl-3.0.html
+homepage: https://github.com/nheist/CaLiGraph
+domains:
+  - Cross-domain
+keywords:
+  - knowledge graph
+  - semantic web
+  - DBpedia
+  - Wikipedia categories
+  - ontology learning
+  - semantic technologies
+databus-publish: false
+moss-publish: false
