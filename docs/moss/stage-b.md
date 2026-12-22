@@ -165,3 +165,56 @@ graphs and test statements and observation IDs are absent from SPARQL. If
 storage is empty but the index still returns data, ask the maintainer to clear
 or refresh the exact test graphs. Record that verification and the Actions run
 in #149 before marking Stage B complete.
+
+## Separate cleanup workflow
+
+The cleanup branch `ops/issue-149-stage-b-cleanup` adds
+`.github/workflows/moss-stage-b-cleanup.yml`. It reuses the full Stage B
+fixtures and accepts only their three exact **final** graphs. It checks each
+module descriptor, the direct Turtle entry's generated resource/module/content
+links, and the complete direct and raw application graphs. It checks all three
+before any DELETE, then repeats the checks of identity and content for each
+entry immediately before deleting it. Only the DELETE step sees
+`MOSS_KG_CATALOG_PROD`. No URL, resource or RDF can be passed as an input.
+
+GitHub registers manual workflows by path on the default branch. Before
+dispatch is possible, separately review and merge an inert registration file
+at `.github/workflows/moss-stage-b-cleanup.yml` on `main`. Its complete contents
+should be:
+
+```yaml
+name: Production MOSS Stage B cleanup
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: Full reviewed cleanup branch commit SHA
+        type: string
+        required: true
+      delete:
+        description: Delete the three verified Stage B entries
+        type: boolean
+        default: false
+permissions: {}
+jobs:
+  registered:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Registration only. Select the reviewed cleanup branch."
+```
+
+After a successful full Stage B run, dispatch this workflow on the separately
+reviewed cleanup branch. Supply its full commit SHA as `reviewed_sha` and leave
+`delete` unchecked. This dry run makes anonymous GET requests to validate the
+three existing entries and performs no deletion. If it passes, dispatch again
+at the same SHA with `delete` checked after explicit approval. The workflow
+uses the shared writer queue. Keep the three entries reserved against external
+writes until both verification and cleanup finish.
+
+The workflow requires HTTP 204 for each DELETE and verifies the entry and raw
+content are absent. It waits up to five minutes after each acknowledgement
+for absence in the named and default SPARQL graph scopes, including both
+monitoring observation IDs. On any failure, it stops before the next delete.
+A partially completed Stage B run or a partially completed cleanup needs
+operator reconciliation. Do not retry an uncertain DELETE. Record both run
+URLs and the verification evidence in #149.
