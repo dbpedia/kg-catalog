@@ -10,10 +10,13 @@ The comparison is intentionally metadata-aware:
 * versions are matched by ``version``;
 * distributions are matched by ``file``;
 * ``domains`` and ``keywords`` are compared as sets;
-* publication/operational flags are ignored;
+* publication/operational fields are ignored: ``databus-publish``,
+  ``moss-publish``, ``check-new-release``, ``internal_namespaces``,
+  ``last-version-size``, and distribution ``status``;
 * values present only in the generated file are reported as ``EXTRA`` and
   marked ``[INVENTED?]`` when they are download URLs, checksums, sizes,
-  licenses, homepages, or endpoint URLs.
+  licenses, homepages, or endpoint URLs (including sensitive descendants of
+  extra artifacts, versions, or SPARQL collections).
 
 Exit codes:
     0  no differences
@@ -55,7 +58,27 @@ SENSITIVE_PATH_PARTS = (
     "sparql[",
 )
 
+SENSITIVE_FIELD_NAMES = (
+    "file",
+    "sha256",
+    "size",
+    "url",
+    "license",
+    "homepage",
+)
+
 MISSING = object()
+
+
+def validate_field_names(value: Any, path: str = "<root>") -> None:
+    if isinstance(value, dict):
+        for key, child in value.items():
+            if not isinstance(key, str):
+                raise ValueError(f"Non-string YAML field name at {path}: {key!r}")
+            validate_field_names(child, f"{path}.{key}")
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            validate_field_names(child, f"{path}[{index}]")
 
 
 def load_yaml(path: Path) -> dict[str, Any]:
@@ -68,6 +91,10 @@ def load_yaml(path: Path) -> dict[str, Any]:
 
     if not isinstance(data, dict):
         raise ValueError(f"{path} is not a YAML mapping")
+    try:
+        validate_field_names(data)
+    except ValueError as exc:
+        raise ValueError(f"{path}: {exc}") from exc
     return data
 
 
@@ -100,16 +127,60 @@ def item_key(item: Any, key: str, index: int) -> str:
     return f"#{index + 1}"
 
 
-def keyed(items: list[Any], key: str) -> dict[str, Any]:
-    result: dict[str, Any] = {}
+def keyed(items: list[Any], key: str) -> dict[str, list[Any]]:
+    result: dict[str, list[Any]] = {}
     for index, item in enumerate(items):
-        result[item_key(item, key, index)] = item
+        result.setdefault(item_key(item, key, index), []).append(item)
     return result
+
+
+def iter_occurrences(
+    generated_map: dict[str, list[Any]],
+    reference_map: dict[str, list[Any]],
+    path_prefix: str,
+):
+    for key in sorted(set(generated_map) | set(reference_map)):
+        generated_items = generated_map.get(key, [])
+        reference_items = reference_map.get(key, [])
+        total = max(len(generated_items), len(reference_items))
+        for index in range(total):
+            base_path = f"{path_prefix}[{key}]"
+            path = base_path if total == 1 else f"{base_path}#{index + 1}"
+            yield (
+                path,
+                generated_items[index] if index < len(generated_items) else MISSING,
+                reference_items[index] if index < len(reference_items) else MISSING,
+            )
 
 
 def is_sensitive(path: str) -> bool:
     lowered = path.casefold()
     return any(part in lowered for part in SENSITIVE_PATH_PARTS)
+
+
+def sensitive_descendant_paths(value: Any, base_path: str) -> list[str]:
+    found: list[str] = []
+
+    def walk(node: Any, path: str) -> None:
+        if isinstance(node, dict):
+            for key, child in node.items():
+                child_path = f"{path}.{key}"
+                if not isinstance(child, (dict, list)) and any(
+                    part in key.casefold() for part in SENSITIVE_FIELD_NAMES
+                ):
+                    found.append(child_path)
+                else:
+                    walk(child, child_path)
+        elif isinstance(node, list):
+            for index, child in enumerate(node):
+                child_path = f"{path}[{index}]"
+                if not isinstance(child, (dict, list)) and is_sensitive(child_path):
+                    found.append(child_path)
+                else:
+                    walk(child, child_path)
+
+    walk(value, base_path)
+    return found
 
 
 class Comparison:
@@ -127,8 +198,17 @@ class Comparison:
         reference: Any = MISSING,
         note: str = "",
     ) -> None:
-        if status == "EXTRA" and is_sensitive(path):
-            note = (note + " [INVENTED?]").strip()
+        if status == "EXTRA":
+            if is_sensitive(path):
+                note = (note + " [INVENTED?]").strip()
+            else:
+                sensitive_descendants = sensitive_descendant_paths(generated, path)
+                if sensitive_descendants:
+                    note = (
+                        note
+                        + " [INVENTED?] sensitive descendants: "
+                        + ", ".join(sensitive_descendants)
+                    ).strip()
         elif status == "CHANGED" and is_sensitive(path):
             note = (note + " [VERIFY]").strip()
 
@@ -221,6 +301,13 @@ class Comparison:
             self.add(section, f"{path}.{key}", "EXTRA", generated=generated[key])
         for key in sorted(set(reference) - set(generated) - handled):
             self.add(section, f"{path}.{key}", "MISSING", reference=reference[key])
+        for key in sorted((set(generated) & set(reference)) - handled):
+            self.compare_scalar(
+                section,
+                f"{path}.{key}",
+                generated[key],
+                reference[key],
+            )
 
     def compare_sparql(self, generated: Any, reference: Any) -> None:
         section = "SPARQL"
@@ -245,17 +332,16 @@ class Comparison:
 
         generated_map = keyed(generated, "url")
         reference_map = keyed(reference, "url")
-        for key in sorted(set(generated_map) | set(reference_map)):
-            path = f"sparql[{key}]"
-            if key not in generated_map:
-                self.add(section, path, "MISSING", reference=reference_map[key])
+        for path, generated_item, reference_item in iter_occurrences(
+            generated_map, reference_map, "sparql"
+        ):
+            if generated_item is MISSING:
+                self.add(section, path, "MISSING", reference=reference_item)
                 continue
-            if key not in reference_map:
-                self.add(section, path, "EXTRA", generated=generated_map[key])
+            if reference_item is MISSING:
+                self.add(section, path, "EXTRA", generated=generated_item)
                 continue
 
-            generated_item = generated_map[key]
-            reference_item = reference_map[key]
             if not isinstance(generated_item, dict) or not isinstance(reference_item, dict):
                 self.add(section, path, "TYPE", generated=generated_item, reference=reference_item)
                 continue
@@ -298,17 +384,16 @@ class Comparison:
 
         generated_map = keyed(generated, "artifact")
         reference_map = keyed(reference, "artifact")
-        for key in sorted(set(generated_map) | set(reference_map)):
-            path = f"artifacts[{key}]"
-            if key not in generated_map:
-                self.add(section, path, "MISSING", reference=reference_map[key])
+        for path, generated_item, reference_item in iter_occurrences(
+            generated_map, reference_map, "artifacts"
+        ):
+            if generated_item is MISSING:
+                self.add(section, path, "MISSING", reference=reference_item)
                 continue
-            if key not in reference_map:
-                self.add(section, path, "EXTRA", generated=generated_map[key])
+            if reference_item is MISSING:
+                self.add(section, path, "EXTRA", generated=generated_item)
                 continue
 
-            generated_item = generated_map[key]
-            reference_item = reference_map[key]
             if not isinstance(generated_item, dict) or not isinstance(reference_item, dict):
                 self.add(section, path, "TYPE", generated=generated_item, reference=reference_item)
                 continue
@@ -356,17 +441,16 @@ class Comparison:
 
         generated_map = keyed(generated, "version")
         reference_map = keyed(reference, "version")
-        for key in sorted(set(generated_map) | set(reference_map)):
-            version_path = f"{path}[{key}]"
-            if key not in generated_map:
-                self.add(section, version_path, "MISSING", reference=reference_map[key])
+        for version_path, generated_item, reference_item in iter_occurrences(
+            generated_map, reference_map, path
+        ):
+            if generated_item is MISSING:
+                self.add(section, version_path, "MISSING", reference=reference_item)
                 continue
-            if key not in reference_map:
-                self.add(section, version_path, "EXTRA", generated=generated_map[key])
+            if reference_item is MISSING:
+                self.add(section, version_path, "EXTRA", generated=generated_item)
                 continue
 
-            generated_item = generated_map[key]
-            reference_item = reference_map[key]
             if not isinstance(generated_item, dict) or not isinstance(reference_item, dict):
                 self.add(section, version_path, "TYPE", generated=generated_item, reference=reference_item)
                 continue
@@ -414,17 +498,16 @@ class Comparison:
 
         generated_map = keyed(generated, "file")
         reference_map = keyed(reference, "file")
-        for key in sorted(set(generated_map) | set(reference_map)):
-            distribution_path = f"{path}[{key}]"
-            if key not in generated_map:
-                self.add(section, distribution_path, "MISSING", reference=reference_map[key])
+        for distribution_path, generated_item, reference_item in iter_occurrences(
+            generated_map, reference_map, path
+        ):
+            if generated_item is MISSING:
+                self.add(section, distribution_path, "MISSING", reference=reference_item)
                 continue
-            if key not in reference_map:
-                self.add(section, distribution_path, "EXTRA", generated=generated_map[key])
+            if reference_item is MISSING:
+                self.add(section, distribution_path, "EXTRA", generated=generated_item)
                 continue
 
-            generated_item = generated_map[key]
-            reference_item = reference_map[key]
             if not isinstance(generated_item, dict) or not isinstance(reference_item, dict):
                 self.add(section, distribution_path, "TYPE", generated=generated_item, reference=reference_item)
                 continue
@@ -447,6 +530,8 @@ class Comparison:
             )
 
     def compare(self, generated: dict[str, Any], reference: dict[str, Any]) -> None:
+        validate_field_names(generated, "generated")
+        validate_field_names(reference, "reference")
         generated_keys = set(generated) - IGNORED_TOP_LEVEL
         reference_keys = set(reference) - IGNORED_TOP_LEVEL
 
@@ -536,12 +621,11 @@ def main() -> int:
     try:
         generated = load_yaml(args.generated)
         reference = load_yaml(args.reference)
+        comparison = Comparison(args.generated, args.reference)
+        comparison.compare(generated, reference)
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
-
-    comparison = Comparison(args.generated, args.reference)
-    comparison.compare(generated, reference)
 
     if args.json:
         print(

@@ -102,7 +102,9 @@ one, ChatGPT Free and Gemini Free used the `GPL-3.0` repository/code license for
 matched the reference for `caligraph` and `chebi`, and used another URL form for
 the CC0 license on `dblp`. This is both an incompleteness problem and a
 code-license/data-license confusion risk, so a human must verify the data
-license from the dataset source and copy it to the top level and each version.
+license from the source for each dataset version rather than copying one
+version's value to the others, and keep the top-level license accurate for the
+KG where applicable.
 
 ## Field-by-field results
 
@@ -119,8 +121,8 @@ has an abstract. All generated abstracts were below the 300-character limit.
 
 ### dbpedia-wikipedia-kg-all-languages
 
-Reference has no abstract, description, license, SPARQL, artifacts or
-maintainers. It is a legacy metadata-only record.
+Reference has no abstract, description, license, SPARQL or artifacts, but it
+does include a maintainer. It is a legacy metadata-only record.
 
 | Field | ChatGPT Free | Gemini Free | DeepSeek Free |
 | --- | --- | --- | --- |
@@ -284,10 +286,88 @@ AI should **not be trusted alone** for:
 Recommended workflow for AI-assisted submissions:
 
 1. Use AI to draft only the top-level narrative and classification.
-2. Require a human to fill artifacts, versions, URLs, checksums, sizes, license,
-   SPARQL and maintainers from authoritative sources.
-3. Run both validation scripts before opening a PR.
+2. Require a human to fill artifacts, versions, URLs, checksums, sizes,
+   per-version license values, SPARQL and maintainers from authoritative
+   sources.
+3. Run both validation scripts before opening a PR (see
+   [Validate a draft locally](#validate-a-draft-locally)).
 4. Keep publication disabled until a maintainer reviews the record.
+
+## Validate a draft locally
+
+`scripts/export_yaml_catalog.py` exports only files located at
+`knowledge-graphs/*/metadata.yaml` under `--repo`. Place a draft at that path
+in a disposable directory before running it:
+
+```bash
+(
+  check_dir=$(mktemp -d) || exit 1
+  trap 'rm -rf -- "$check_dir"' EXIT
+  mkdir -p "$check_dir/knowledge-graphs/dblp"
+  cp docs/ai-metadata-benchmark/generated/chatgpt-free/dblp.yaml \
+    "$check_dir/knowledge-graphs/dblp/metadata.yaml"
+  python scripts/export_yaml_catalog.py \
+    --repo "$check_dir" --output "$check_dir/export" --no-zip
+)
+```
+
+`scripts/validate_new_kg.py` validates the guided Issue form body, not a YAML
+path. It reads Markdown from the `ISSUE_BODY` environment variable and prints
+the result to stdout. Convert a draft into the same `### <Field>` sections as
+`.github/ISSUE_TEMPLATE/new-kg-submission.yml`, place the artifacts YAML list
+under `### KG Content (Artifacts, Versions and Distributions)`, and use
+`_No response_` for omitted optional fields. For example (replace these example
+values with the draft's values before running):
+
+```bash
+cat > /tmp/issue-body.md <<'EOF'
+### KG ID
+dblp
+
+### KG Title
+dblp Computer Science Bibliography
+
+### KG Short Abstract
+Short summary.
+
+### KG Full Description
+Longer description.
+
+### License
+https://creativecommons.org/publicdomain/zero/1.0/legalcode.rdf
+
+### KG Homepage
+https://drops.dagstuhl.de/entities/collection/dblp
+
+### KG Primary Domain
+Publications, Education & Research
+
+### Keywords
+dblp, computer science, bibliography
+
+### SPARQL Endpoint URL
+_No response_
+
+### KG Content (Artifacts, Versions and Distributions)
+- artifact: monthly-snapshot
+  title: Monthly Snapshot
+  versions:
+    - version: 2026-12-01
+      title: December 2026 snapshot
+      license: https://creativecommons.org/publicdomain/zero/1.0/legalcode.rdf
+      distributions:
+        - file: https://example.org/dblp-2026-12-01.nt.gz
+          format: nt
+          compression: gz
+EOF
+PYTHONIOENCODING=utf-8 ISSUE_BODY="$(cat /tmp/issue-body.md)" \
+  python scripts/validate_new_kg.py
+```
+
+The validator exits `0` even when validation fails, so check stdout for
+`KG Metadata Validation Passed` or `KG Metadata Validation Failed`. Set
+`PYTHONIOENCODING=utf-8` on Windows consoles that cannot encode the emoji in
+the output.
 
 ## Reproduce
 
@@ -314,5 +394,8 @@ python scripts/compare_metadata.py \
   knowledge-graphs/dblp/metadata.yaml
 ```
 
-The comparison script exits `0` when there are no differences and `1` when
-differences are found.
+The comparison script exits `0` when there are no differences, `1` when
+differences are found, and `2` for input or YAML errors. It ignores
+publication/operational fields (`databus-publish`, `moss-publish`,
+`check-new-release`, `internal_namespaces`, `last-version-size`) and
+distribution `status`; check those fields separately.

@@ -13,7 +13,6 @@ By default this writes to the visible working folder:
 from __future__ import annotations
 
 import argparse
-import shutil
 import sys
 from pathlib import Path
 
@@ -78,10 +77,31 @@ def main() -> int:
             if not yaml_path.exists():
                 yaml_path.write_text("", encoding="utf-8")
 
-    run_info_source = Path(__file__).with_name("generated") / "run-info.md"
     run_info_target = output / "run-info.md"
-    if run_info_source.exists() and not run_info_target.exists():
-        shutil.copy2(run_info_source, run_info_target)
+    if not run_info_target.exists():
+        run_info_lines = [
+            "# Run information",
+            "",
+            "One row per generation. Raw model output is saved locally by the tester in",
+            "the matching `<model-slug>/<kg-id>.yaml` file before validation.",
+            "",
+            "- **Model slug:** `chatgpt-free`, `gemini-free`, or `deepseek-free`.",
+            "- **Reported model label:** exact model/version shown in the UI.",
+            "- **Browsing:** `on`, `off`, or `pasted homepage`.",
+            "- **Date:** UTC date of the run.",
+            "- **Notes:** formatting artifacts, truncation, refusal, or errors.",
+            "",
+            "| Model slug | Reported model label | Date (UTC) | KG | Browsing | Output file | Notes |",
+            "| --- | --- | --- | --- | --- | --- | --- |",
+        ]
+        for model in MODELS:
+            for kg_id, _ in KGS:
+                run_info_lines.append(
+                    f"| {model} | | | {kg_id} | | {model}/{kg_id}.yaml | |"
+                )
+        run_info_target.write_text(
+            "\n".join(run_info_lines) + "\n", encoding="utf-8"
+        )
 
     print(f"Output root: {output}")
     print(f"Prompts:     {prompts_dir}")
