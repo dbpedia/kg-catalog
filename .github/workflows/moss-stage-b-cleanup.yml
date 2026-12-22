@@ -1,0 +1,18 @@
+name: Production MOSS Stage B cleanup
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: Full reviewed cleanup branch commit SHA
+        type: string
+        required: true
+      delete:
+        description: Delete the three verified Stage B entries
+        type: boolean
+        default: false
+permissions: {}
+jobs:
+  registered:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Registration only. Select the reviewed cleanup branch."
