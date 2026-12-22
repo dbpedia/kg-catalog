@@ -177,10 +177,12 @@ class PublicationRecovery(unittest.TestCase):
             result = databus.query(params["query"])
             return Mock(status_code=200, headers={}, json=lambda: json.loads(result.serialize(format="json")))
 
-        def read(resource, module, allow_missing):
+        def read(resource, module, allow_missing, *, endpoint):
+            self.assertEqual(endpoint, moss.ENDPOINT)
             return store.get(resource, Graph()) + Graph()
 
-        def save(resource, module, graph):
+        def save(resource, module, graph, *, endpoint):
+            self.assertEqual(endpoint, moss.ENDPOINT)
             store[resource] = graph + Graph()
 
         with patch.object(requests, "get", side_effect=query), patch.object(
@@ -205,10 +207,12 @@ class PublicationRecovery(unittest.TestCase):
                     store[resource] = Graph()
                     store[resource].add((URIRef(resource), moss.BYTE_SIZE, Literal("1")))
 
-                def read(resource, module, allow_missing):
+                def read(resource, module, allow_missing, *, endpoint):
+                    self.assertEqual(endpoint, moss.ENDPOINT)
                     return store[resource] + Graph()
 
-                def save(resource, module, graph):
+                def save(resource, module, graph, *, endpoint):
+                    self.assertEqual(endpoint, moss.ENDPOINT)
                     writes.append(resource)
                     if resource == failure and writes.count(failure) == 1:
                         raise requests.HTTPError("save failed")

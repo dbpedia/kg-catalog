@@ -33,7 +33,7 @@ GitHub scheduling is best effort: actual execution can be delayed.
 1. Install Python 3.11, `pyyaml`, and `requests`.
 2. Run `scripts/check_url_update_yaml.py` for **all** KG YAML files. Distributions already marked `active` are skipped. Pending/non-active distribution URLs are checked with HTTP HEAD; status updates may set `databus-publish: true` when a URL becomes active.
 3. Run `scripts/publish_to_databus_http.py` for each YAML. The script publishes only if `databus-publish: true`; the account API key is supplied through an environment variable derived from `databus-account`.
-4. Run `scripts/publish_to_moss_http.py` for each YAML. The script publishes only if `moss-publish: true` and currently targets the configured MOSS development endpoint.
+4. Run `scripts/publish_to_moss_http.py` for each YAML. The script publishes only if `moss-publish: true` and uses the MOSS target selected at the start of the workflow. Development remains the default.
 5. Commit any modified YAML (publication flags and status fields) back to `main`.
 
 **Limits and risks:** This pipeline publishes to external services before the final YAML commit. A failure can leave external services ahead of GitHub metadata or can prevent a later step from running. The publication scripts also make external requests (including potential full-file checksum downloads). These actions should be tested without live publication when making changes.
@@ -52,13 +52,22 @@ The size step selects one registered version per artifact from the inventory ret
 
 Each distinct distribution IRI contributes its registered bytes once per KG, including compressed files and separate serializations. Historical versions are excluded. The workflow summary gives each KG’s known bytes and measured/registered distribution counts. A KG with zero distributions has size zero. A nonempty KG with no known sizes has no size triple. The catalog sums known KG sizes, including partial measurements. If every registered distribution lacks size metadata, the catalog size is unknown. One-byte registrations contribute one byte and are flagged for review. These measurements describe registered files and do not establish download availability.
 
-The updater writes `dcat:byteSize` on each group in `kg-metadata`, then on the catalog account in `kg-catalog-metadata`. The catalog entry has no group type. Ordinary MOSS publication preserves the derived group size. Both workflows use the same writer queue. Publishing requires `MOSS_KG_CATALOG`. The optional manual `dry_run` input reports sizes and skips both MOSS writers.
+The updater writes `dcat:byteSize` on each group in `kg-metadata`, then on the catalog account in `kg-catalog-metadata`. The catalog entry has no group type. Ordinary MOSS publication preserves the derived group size. Both workflows use the same writer queue. Publishing uses the key for the selected MOSS instance. The optional manual `dry_run` input reports sizes without a key and skips both MOSS writers.
 
 ## 5. Distribution monitoring
 
-The [monitoring workflow](../.github/workflows/monitor_distributions.yml) schedules access probes for **Mondays at 04:17 UTC** and integrity checks for **the first day of each month at 05:47 UTC**. The pilot takes the latest registered version of Hello World's `chucks-data`, both Open English WordNet artifacts, and the OpenCitations Index `citation-data` artifact. The scheduled OpenCitations check is access-only. See the [monitoring contract](distribution-monitoring.md) for what each check establishes.
+The [monitoring workflow](../.github/workflows/monitor_distributions.yml) runs
+catalog-wide access probes on **Mondays at 04:17 UTC** and catalog-wide integrity
+checks **daily at 05:47 UTC**. The manual pilot and targeted modes retain their
+existing scope and publication controls. See the [monitoring contract](distribution-monitoring.md).
 
-The check job needs no publishing credential. It uploads the Turtle report and maintainer summary as `distribution-monitoring-<run-id>`, retained for 14 days. The publish job reads that artifact and uses `MOSS_KG_CATALOG` under the shared `kg-catalog-moss-writers` queue. Manual runs default to dry run and skip the publish job. This keeps download work outside the writer queue.
+The check job resolves the MOSS target for history reads without a publishing
+credential. It uploads the Turtle report, its origin and checksum record, and
+the maintainer summary as `distribution-monitoring-<run-id>`, retained for
+14 days. The publish job uses the check job's captured target and verifies the
+saved report's origin and checksum before the authenticated step. It joins
+the shared `kg-catalog-moss-writers` queue. Manual dry runs remain report-only
+where applicable and skip publication.
 
 ## 6. Monthly metadata snapshot
 
@@ -79,11 +88,18 @@ The workflows request specific `GITHUB_TOKEN` write permissions where they need 
 | Variable/secret | Purpose |
 | --- | --- |
 | `KNOWLEDGE_GRAPH_CATALOG` | Databus API key for `knowledge-graph-catalog` publication |
-| `MOSS_KG_CATALOG` | MOSS API key for KG metadata publication, enrichment, and distribution observations |
+| `KG_CATALOG_MOSS_TARGET` | Optional Actions variable. Unset or `development` selects development. `production` selects production only after the approved cutover. |
+| `MOSS_KG_CATALOG` | Development key for MOSS writes |
+| `MOSS_KG_CATALOG_PROD` | Production key for writes to the exact production origin |
 | `DEUTSCHE_NATBIB` | Made available to some workflows for Databus publication under that account, although current source records use `knowledge-graph-catalog` |
 | `GITHUB_TOKEN` | GitHub Actions authentication for PR creation, workflow dispatch, and releases |
 
 Never put secret values in documentation, Issue templates, YAML, or workflow logs.
+
+Target selection is fixed for the duration of a run. Only MOSS write steps
+receive the key for the selected origin. URL checks, Databus publication, size
+dry runs, monitoring collection and monthly export receive no MOSS key.
+See the [operations runbook](operations.md#moss-target-and-cutover).
 
 ## Responsibility matrix
 

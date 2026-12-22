@@ -13,10 +13,37 @@ Primary maintenance activities are validating contributions, reviewing PRs, chec
 - **Repository:** Permission to review/merge pull requests and read GitHub Actions logs.
 - **Actions:** Permission to run workflows manually; appropriate GitHub Actions permissions enabled for commits/PRs/workflow dispatch and releases.
 - **Databus:** `KNOWLEDGE_GRAPH_CATALOG` secret, holding the API key for the `knowledge-graph-catalog` Databus account.
-- **MOSS:** `MOSS_KG_CATALOG` secret, holding a MOSS API key used by publishing and enrichment scripts.
+- **MOSS:** `MOSS_KG_CATALOG` for development writes and `MOSS_KG_CATALOG_PROD` for production writes. Both are Actions secrets.
 - **Additional integration:** Some workflows expose `DEUTSCHE_NATBIB`, although current KG YAML records use the Databus `knowledge-graph-catalog` account.
 
 **Never** put tokens in source-controlled files, tickets, screenshots, or logs. Rotate keys according to service procedures if a secret is exposed.
+
+## MOSS target and cutover
+
+`KG_CATALOG_MOSS_TARGET` selects `development` or `production` in Actions and
+as an environment variable for local scripts. Unset selects development, which
+remains the active instance. Invalid values stop the workflow. The corresponding
+origins are `https://moss.dev.dbpedia.link` and `https://moss.mods.dbpedia.org`.
+The workflows resolve the target once and scope the selected credential to
+MOSS write steps. Both service keys stay out of scripts, command arguments,
+reports and logs.
+
+Development signals an absent entry with HTTP 404. On production, a HTTP 200
+empty HAL collection must identify the exact requested entry and its raw
+content URL must return HTTP 404. The caller must allow creation before this
+is treated as absence. Unexpected responses stop the affected write. Inspect
+the stored entry before retrying an ambiguous save.
+[Compatibility evidence](https://github.com/dbpedia/kg-catalog/issues/149#cleanup-and-subtask-1-completion)
+
+Before a later, separately approved cutover, reconcile metadata and monitoring
+history, verify current statistics and a snapshot candidate, and account for
+queued writers and saved monitoring reports. Switch backend readers and writers
+together. For rollback, pause production writes, preserve and reconcile
+post-cutover changes, restore the development target, then verify readback.
+Changing the target does not move data or undo writes.
+
+For read-only diagnostics in the repository helper, use `moss-dev` or
+`moss-prod` with the named catalog-size, KG-size and monitoring queries.
 
 ## Where to inspect status
 
@@ -98,7 +125,7 @@ Avoid calling publisher or removal scripts directly during routine verification:
 | Direct PR lacks validation result | No dedicated `pull_request` validation workflow currently configured | Manually validate YAML and structure; add PR CI as a future improvement |
 | Dataset remains `pending`/`error` | URL HEAD status, redirects, publisher restrictions, network, `status` field | Correct or verify the URL; do not mark `active` without evidence |
 | Databus publish fails | API key, account, Databus response, distribution checksum/size, endpoint availability | Restore access and fix metadata; rerun only after identifying partial publications |
-| MOSS publish fails | `MOSS_KG_CATALOG`, endpoint, Turtle payload, service availability | Verify whether `moss.dev.dbpedia.link` is intended; reconcile state before rerun |
+| MOSS publish fails | `MOSS_KG_CATALOG`, endpoint, Turtle payload, service availability | Verify the recorded target matches the intended instance and reconcile state before rerun |
 | Daily workflow is green but a KG did not update | Individual updater logs in `daily_check.py` output | Repair the KG-specific script; check source URLs; rerun with review |
 | Monthly snapshot fails | Databus/MOSS availability, source coverage, export manifests, prior Release asset | Resolve source mismatch; start with manual dry run, do not fake a baseline |
 | Website shows stale/missing entry | Databus and MOSS published metadata; frontend browser/API errors | Identify whether issue belongs to metadata pipeline or `kg-catalog-web` |
@@ -123,7 +150,7 @@ The default byte limits are 2,000,000,000 per integrity check and 10,000,000,000
 
 The pilot and targeted Actions summaries flag completed checksum mismatches and unexpected access failures that recur in distinct runs for the same registration. Inspect the prior outcome and confirm the publisher's retention expectations before opening or reusing an issue for a missing historical file. The report remains a record of what was observed regardless of the follow-up.
 
-If publication fails after the report was uploaded, **re-run only the failed publish job**. It retrieves the artifact by workflow run ID and preserves the observation IDs. Re-running all jobs performs new downloads and creates a new report. To inspect or validate a downloaded report offline, run `python3 scripts/publish_distribution_observations.py /path/to/observations.ttl`. Once an external write is approved, a maintainer can replay that same file with `--publish --endpoint <MOSS origin>` and the scoped credential. Keep manual writes out of the workflow writer's active window.
+If publication fails after the report was uploaded, **re-run only the failed publish job**. It retrieves the artifact by workflow run ID, verifies the recorded origin and report checksum, and preserves the observation IDs. After a target change, review queued reports before replaying them. Re-running all jobs performs new downloads and creates a new report. To inspect or validate a downloaded report offline, run `python3 scripts/publish_distribution_observations.py /path/to/observations.ttl`. Once an external write is approved, a maintainer can replay the same file with its adjacent `observations.moss-origin.json`, the matching `KG_CATALOG_MOSS_TARGET` and `--require-bound-report --publish`. Legacy reports without an origin record cannot be replayed to production. For an explicit custom staging origin, use `--endpoint` and its own `MOSS_STAGING_API_KEY`. Keep manual writes out of the workflow writer's active window.
 
 ## Download testing
 

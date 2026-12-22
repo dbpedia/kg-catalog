@@ -95,7 +95,7 @@ class RegisteredSizes(unittest.TestCase):
                 patch.object(sizes, "publish_size", side_effect=requests.HTTPError) as save, \
                 redirect_stdout(io.StringIO()), self.assertRaises(requests.HTTPError):
             sizes.run(False)
-        save.assert_called_once_with(KG, "kg-metadata", 0)
+        save.assert_called_once_with(KG, "kg-metadata", 0, endpoint=moss_entry.ENDPOINT)
 
     def test_publication_order_and_total(self):
         with patch.object(sizes, "compute", return_value={KG: {"a": 5}, KG+"b": {"b": None}}), \
