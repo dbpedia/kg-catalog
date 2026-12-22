@@ -14,7 +14,8 @@ from rdflib import Graph, Literal, Namespace, URIRef
 from rdflib.namespace import RDF, XSD
 
 from distribution_checks import CheckResult, CheckSkip
-from moss_entry import ENDPOINT, read_entry, save_entry
+from moss_entry import read_entry, save_entry
+from moss_target import moss_origin, read_moss_report
 from update_kg_sizes import CATALOG
 
 
@@ -214,12 +215,17 @@ def append_observations(existing, incoming):
     return added
 
 
-def publish_report(path, *, endpoint=ENDPOINT, dry_run=True):
-    endpoint = str(_web_iri(endpoint)).rstrip("/")
+def publish_report(path, *, endpoint=None, dry_run=True, require_bound_report=False):
+    path = Path(path)
+    endpoint = moss_origin() if endpoint is None else str(_web_iri(endpoint)).rstrip("/")
     parsed = urlsplit(endpoint)
     if parsed.scheme != "https" or parsed.path or parsed.query or parsed.fragment:
         raise ValueError("Expected an HTTPS MOSS origin")
-    graph = Graph().parse(path, format="turtle")
+    if dry_run:
+        graph = Graph().parse(path, format="turtle")
+    else:
+        payload = read_moss_report(path, endpoint, required=require_bound_report)
+        graph = Graph().parse(data=payload, format="turtle", publicID=path.resolve().as_uri())
     reports = reports_by_group(graph)
     if not dry_run and (None, MON.reportOnly, Literal(True)) in graph:
         raise ValueError("Catalog-wide reports are report-only and cannot be published to MOSS")
@@ -238,10 +244,12 @@ def publish_report(path, *, endpoint=ENDPOINT, dry_run=True):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path, help="Local monitoring report in Turtle")
-    parser.add_argument("--endpoint", default=ENDPOINT, help="HTTPS origin for the target MOSS instance")
+    parser.add_argument("--endpoint", help="Override the configured MOSS origin for an explicit staging run")
+    parser.add_argument("--require-bound-report", action="store_true", help="Require the saved MOSS origin to match")
     parser.add_argument("--publish", action="store_true", help="Write to MOSS after validating the report")
     args = parser.parse_args()
-    counts = publish_report(args.report, endpoint=args.endpoint, dry_run=not args.publish)
+    counts = publish_report(args.report, endpoint=args.endpoint, dry_run=not args.publish,
+                            require_bound_report=args.require_bound_report)
     mode = "published" if args.publish else "validated (dry run)"
     print(f"{mode}: {sum(counts.values())} monitoring records across {len(counts)} KG entries")
 

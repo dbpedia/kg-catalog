@@ -24,7 +24,6 @@ jobs:
     env:
       KNOWLEDGE_GRAPH_CATALOG: ${{ secrets.KNOWLEDGE_GRAPH_CATALOG }}
       DEUTSCHE_NATBIB: ${{ secrets.DEUTSCHE_NATBIB }}
-      MOSS_KG_CATALOG: ${{ secrets.MOSS_KG_CATALOG }}
 
     steps:
 
@@ -45,6 +44,12 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install pyyaml requests rdflib
+
+      - name: Resolve MOSS target
+        id: moss
+        env:
+          KG_CATALOG_MOSS_TARGET: ${{ vars.KG_CATALOG_MOSS_TARGET }}
+        run: python scripts/moss_target.py >> "$GITHUB_OUTPUT"
 
       # 4️⃣ Validate YAML and check dataset URLs
       - name: Validate YAML & check dataset URLs
@@ -69,6 +74,10 @@ jobs:
       # 6️⃣ Publish metadata to MOSS
       - name: Publish metadata to MOSS
         if: ${{ success() }}
+        env:
+          KG_CATALOG_MOSS_TARGET: ${{ steps.moss.outputs.target }}
+          MOSS_KG_CATALOG: ${{ steps.moss.outputs.target == 'development' && secrets.MOSS_KG_CATALOG || '' }}
+          MOSS_KG_CATALOG_PROD: ${{ steps.moss.outputs.target == 'production' && secrets.MOSS_KG_CATALOG_PROD || '' }}
         run: |
           echo "Publishing YAMLs to MOSS..."
           shopt -s globstar

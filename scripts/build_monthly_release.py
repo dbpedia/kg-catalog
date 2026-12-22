@@ -22,6 +22,8 @@ import yaml
 from rdflib import Graph, URIRef
 from rdflib.compare import to_isomorphic
 
+from moss_target import moss_origin
+
 KINDS = ('kg-source-metadata', 'kg-release-metadata', 'kg-level-metadata')
 LEGACY = {
     'kg-source-metadata': 'yaml_metadata',
@@ -296,6 +298,15 @@ def validate_coverage(manifests, hierarchy):
     return yaml_ids
 
 
+def validate_moss_export(rows, origin):
+    for row in rows:
+        resource = row['group_uri'].split('://', 1)[1]
+        entry_path = resource + '/kg-metadata'
+        if (row.get('entry_url') != f'{origin}/entries/{entry_path}'
+                or row.get('content_url') != f'{origin}/g/content/{entry_path}.ttl'):
+            raise RuntimeError(f"MOSS export URLs do not match the selected origin for {row['group_uri']}")
+
+
 def replace_context(obj, context):
     if isinstance(obj, list):
         return [replace_context(x, context) for x in obj]
@@ -483,7 +494,9 @@ def main():
     group.add_argument('--previous-archive', type=Path, help='Previous published snapshot ZIP')
     parser.add_argument('--previous-tag', default='', help='Tag matching --previous-archive')
     parser.add_argument('--output', type=Path, default=Path('release-assets'))
+    parser.add_argument('--moss-base-url', help='Origin used by an explicitly overridden MOSS export')
     args = parser.parse_args()
+    origin = (args.moss_base_url or moss_origin()).rstrip('/')
     match = RELEASE_RE.fullmatch(args.release)
     if not match:
         parser.error('Release must be kg-catalog-YYYY-MM')
@@ -506,6 +519,7 @@ def main():
                    os.environ['GITHUB_RUN_ID']) if os.environ.get('GITHUB_RUN_ID') else ''
         timestamp = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace('+00:00', 'Z')
         ids = validate_coverage(current.manifests, current.hierarchy)
+        validate_moss_export(current.manifests[KINDS[2]], origin)
         args.output.mkdir(parents=True, exist_ok=True)
         summary_file = args.output / 'catalog-summary.csv'
         # Write data files into the release root, not merely beside the ZIP.
@@ -528,7 +542,7 @@ def main():
             'metadata_sources': {
                 'source': 'GitHub repository checkout',
                 'release': 'https://databus.dbpedia.org',
-                'level': 'https://moss.dev.dbpedia.link',
+                'level': origin,
             },
             'counts': {
                 'knowledge_graphs': len(ids),

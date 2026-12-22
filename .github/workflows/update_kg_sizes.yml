@@ -30,9 +30,6 @@ jobs:
 
     runs-on: ubuntu-latest
 
-    env:
-      MOSS_KG_CATALOG: ${{ secrets.MOSS_KG_CATALOG }}
-
     steps:
 
       # 1. Checkout repository
@@ -51,20 +48,31 @@ jobs:
           pip install --upgrade pip
           pip install requests rdflib
 
-      # 4. Update KG sizes
-      - name: Compute registered data volume
-        id: sizes
+      - name: Resolve MOSS target
+        id: moss
         env:
-          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
-        run: |
-          if [[ "$DRY_RUN" == "true" ]]; then
-            python scripts/update_kg_sizes.py --dry-run
-          else
-            python scripts/update_kg_sizes.py
-          fi
+          KG_CATALOG_MOSS_TARGET: ${{ vars.KG_CATALOG_MOSS_TARGET }}
+        run: python scripts/moss_target.py >> "$GITHUB_OUTPUT"
 
-      # 5. Update KG update frequency
+      - name: Report registered data volume without writing
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run
+        env:
+          KG_CATALOG_MOSS_TARGET: ${{ steps.moss.outputs.target }}
+        run: python scripts/update_kg_sizes.py --dry-run
+
+      - name: Update KG catalog sizes
+        id: sizes
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        env:
+          KG_CATALOG_MOSS_TARGET: ${{ steps.moss.outputs.target }}
+          MOSS_KG_CATALOG: ${{ steps.moss.outputs.target == 'development' && secrets.MOSS_KG_CATALOG || '' }}
+          MOSS_KG_CATALOG_PROD: ${{ steps.moss.outputs.target == 'production' && secrets.MOSS_KG_CATALOG_PROD || '' }}
+        run: python scripts/update_kg_sizes.py
+
       - name: Update KG update frequency in MOSS
         if: ${{ !cancelled() && steps.sizes.outcome != 'skipped' && !inputs.dry_run }}
-        run: |
-          python scripts/update_kg_update_frequency.py
+        env:
+          KG_CATALOG_MOSS_TARGET: ${{ steps.moss.outputs.target }}
+          MOSS_KG_CATALOG: ${{ steps.moss.outputs.target == 'development' && secrets.MOSS_KG_CATALOG || '' }}
+          MOSS_KG_CATALOG_PROD: ${{ steps.moss.outputs.target == 'production' && secrets.MOSS_KG_CATALOG_PROD || '' }}
+        run: python scripts/update_kg_update_frequency.py

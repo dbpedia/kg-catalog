@@ -95,7 +95,7 @@ class RegisteredSizes(unittest.TestCase):
                 patch.object(sizes, "publish_size", side_effect=requests.HTTPError) as save, \
                 redirect_stdout(io.StringIO()), self.assertRaises(requests.HTTPError):
             sizes.run(False)
-        save.assert_called_once_with(KG, "kg-metadata", 0)
+        save.assert_called_once_with(KG, "kg-metadata", 0, endpoint=moss_entry.ENDPOINT)
 
     def test_publication_order_and_total(self):
         with patch.object(sizes, "compute", return_value={KG: {"a": 5}, KG+"b": {"b": None}}), \
@@ -108,7 +108,7 @@ class RegisteredSizes(unittest.TestCase):
     def test_catalog_initialization_and_update(self):
         module = "kg-catalog-metadata"
         resource = URIRef(sizes.CATALOG)
-        missing = Mock(status_code=404)
+        missing = Mock(status_code=404, history=[])
         with patch.object(requests, "get", return_value=missing), patch.object(sizes, "save_entry") as save:
             sizes.publish_size(sizes.CATALOG, module, 42)
             graph = save.call_args[0][2]
@@ -156,11 +156,11 @@ class RegisteredSizes(unittest.TestCase):
                 save.assert_not_called()
 
     def test_moss_errors_and_partial_reads_are_not_missing_entries(self):
-        for response in [Mock(status_code=403), Mock(status_code=500)]:
+        for response in [Mock(status_code=403, history=[]), Mock(status_code=500, history=[])]:
             response.raise_for_status.side_effect = requests.HTTPError
             with patch.object(requests, "get", return_value=response), self.assertRaises(requests.HTTPError):
                 moss_entry.read_entry(sizes.CATALOG, "kg-catalog-metadata", allow_missing=True)
-        with patch.object(requests, "get", return_value=Mock(status_code=206)), self.assertRaises(ValueError):
+        with patch.object(requests, "get", return_value=Mock(status_code=206, history=[])), self.assertRaises(ValueError):
             moss_entry.read_entry(KG, "kg-metadata")
         failed = Mock()
         failed.raise_for_status.side_effect = requests.HTTPError

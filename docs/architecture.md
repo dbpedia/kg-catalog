@@ -95,6 +95,6 @@ The monthly workflow exports the current GitHub YAML, live Databus descriptions,
 - **Publication is not atomic:** Changes may reach Databus before MOSS; a later step failure can leave the external systems temporarily inconsistent.
 - **Network checks are limited:** The current URL checker skips distributions already marked `active`; it is not continuous monitoring of all active downloads.
 - **Metadata sources can disagree:** Monthly release generation explicitly checks coverage and can fail when GitHub, Databus, and MOSS have diverged.
-- **MOSS environment needs a decision:** Several scripts are currently configured against `moss.dev.dbpedia.link`; verify whether this is the intended long-term endpoint before treating it as production.
+- **MOSS cutover is pending.** Backend tools support development and production through one target setting. Development remains active until the data and workflow checks pass and cutover is approved.
 
 For implementation details, see [Automation](automation.md), [Operations](operations.md), and the `.github/workflows` directory.

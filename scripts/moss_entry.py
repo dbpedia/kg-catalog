@@ -1,19 +1,38 @@
 """Read and save the application RDF graph of a MOSS entry."""
 import os
+from urllib.parse import urlsplit
 
 import requests
 from rdflib import Graph, Namespace, URIRef
 from rdflib.namespace import DCTERMS, RDF
 
-ENDPOINT = "https://moss.dev.dbpedia.link"
+from moss_target import DEVELOPMENT_ORIGIN, PRODUCTION_ORIGIN, moss_origin
+
+ENDPOINT = DEVELOPMENT_ORIGIN
+PRODUCTION_ENDPOINT = PRODUCTION_ORIGIN
+
 MOSS = Namespace("http://dataid.dbpedia.org/ns/moss#")
 BYTE_SIZE = URIRef("http://www.w3.org/ns/dcat#byteSize")
 
 
-def read_entry(resource, module, allow_missing=False, *, endpoint=ENDPOINT):
-    url = f"{endpoint}/entries/{resource.split('://', 1)[1]}/{module}"
-    response = requests.get(url, headers={"Accept": "text/turtle"}, timeout=60)
-    if allow_missing and response.status_code == 404:
+def read_entry(resource, module, allow_missing=False, *, endpoint=None):
+    endpoint = moss_origin() if endpoint is None else endpoint
+    path = f"{resource.split('://', 1)[1]}/{module}"
+    url = f"{endpoint}/entries/{path}"
+    options = {"allow_redirects": False} if endpoint == PRODUCTION_ENDPOINT else {}
+    response = requests.get(url, headers={"Accept": "text/turtle"}, timeout=60, **options)
+    if response.history:
+        expected = urlsplit(url)
+        actual = urlsplit(response.url)
+        if (expected.scheme, expected.netloc) != (actual.scheme, actual.netloc):
+            raise ValueError("MOSS entry read was redirected to a different origin")
+    if endpoint == PRODUCTION_ENDPOINT:
+        if allow_missing and production_entry_is_absent(response, url, path):
+            return Graph()
+        response.raise_for_status()
+        if response.status_code != 200 or media_type(response) != "text/turtle":
+            raise ValueError(f"Expected a Turtle MOSS entry: {url}")
+    elif allow_missing and response.status_code == 404:
         return Graph()
     response.raise_for_status()
     if response.status_code != 200 or not response.content.strip():
@@ -28,7 +47,45 @@ def read_entry(resource, module, allow_missing=False, *, endpoint=ENDPOINT):
     return graph
 
 
-def save_entry(resource, module, graph, *, endpoint=ENDPOINT):
+def media_type(response):
+    return response.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
+
+
+def production_entry_is_absent(response, url, path):
+    if response.status_code != 200 or media_type(response) != "application/hal+json":
+        return False
+    try:
+        body = response.json()
+        items = body["_embedded"]["items"]
+        href = body["_links"]["self"]["href"]
+    except (ValueError, KeyError, TypeError):
+        return False
+    if items != [] or href not in (url, f"/entries/{path}"):
+        return False
+
+    # An empty collection is ambiguous if raw content still exists.
+    raw = requests.get(
+        f"{PRODUCTION_ENDPOINT}/g/content/{path}.ttl",
+        headers={"Accept": "text/turtle"}, timeout=60, allow_redirects=False,
+    )
+    if raw.status_code != 404:
+        raise ValueError(f"MOSS entry absence was not confirmed by raw content: {url}")
+    return True
+
+
+def save_entry(resource, module, graph, *, endpoint=None):
+    endpoint = moss_origin() if endpoint is None else endpoint
+    parsed = urlsplit(endpoint)
+    if (parsed.scheme != "https" or not parsed.hostname or parsed.username is not None
+            or endpoint != f"https://{parsed.netloc}"):
+        raise ValueError("Expected an exact HTTPS MOSS origin")
+    key_variable = {
+        ENDPOINT: "MOSS_KG_CATALOG",
+        PRODUCTION_ENDPOINT: "MOSS_KG_CATALOG_PROD",
+    }.get(endpoint, "MOSS_STAGING_API_KEY")
+    api_key = os.environ.get(key_variable)
+    if not api_key:
+        raise ValueError(f"Missing MOSS credential: {key_variable}")
     payload = graph.serialize(format="turtle", encoding="utf-8")
     try:
         response = requests.post(
@@ -36,7 +93,7 @@ def save_entry(resource, module, graph, *, endpoint=ENDPOINT):
             params={"resource": resource, "module": module},
             data=payload,
             headers={"Content-Type": "text/turtle", "Accept": "application/json",
-                     "X-API-KEY": os.environ["MOSS_KG_CATALOG"]},
+                     "X-API-KEY": api_key},
             timeout=60, allow_redirects=False,
         )
     except requests.RequestException:
@@ -44,7 +101,7 @@ def save_entry(resource, module, graph, *, endpoint=ENDPOINT):
         raise RuntimeError("MOSS save request failed") from None
     if response.status_code != 200:
         raise requests.HTTPError(f"MOSS save failed (HTTP {response.status_code})")
-    if response.headers.get("Content-Type", "").split(";")[0].strip().lower() != "application/json":
+    if media_type(response) != "application/json":
         raise ValueError("Expected a JSON MOSS save response")
     try:
         result = response.json()

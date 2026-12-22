@@ -1,6 +1,7 @@
 import requests
 from rdflib import URIRef, Literal
 from moss_entry import MOSS, read_entry, save_entry
+from moss_target import moss_origin
 from rdflib.namespace import XSD
 
 
@@ -82,21 +83,23 @@ WHERE {{
     return int(bindings[0]["updatesLast180Days"]["value"])
 
 
-def publish_frequency(kg, updates):
-    graph = read_entry(kg, "kg-metadata")
+def publish_frequency(kg, updates, *, endpoint=None):
+    endpoint = moss_origin() if endpoint is None else endpoint
+    graph = read_entry(kg, "kg-metadata", endpoint=endpoint)
     subject = URIRef(kg)
     value = Literal(updates, datatype=XSD.integer)
     if set(graph.objects(subject, MOSS.updatesLast180Days)) == {value}:
         return
     graph.set((subject, MOSS.updatesLast180Days, value))
-    save_entry(kg, "kg-metadata", graph)
+    save_entry(kg, "kg-metadata", graph, endpoint=endpoint)
 
 
 def main():
+    endpoint = moss_origin()
     failed = []
     for kg in get_kgs():
         try:
-            publish_frequency(kg, get_updates_last_180_days(kg))
+            publish_frequency(kg, get_updates_last_180_days(kg), endpoint=endpoint)
         except Exception as error:
             print(f"FAILED: {kg}: {error}")
             failed.append(kg)

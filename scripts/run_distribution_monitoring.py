@@ -19,6 +19,7 @@ from rdflib.namespace import RDF
 from distribution_checks import CheckLimits, CheckResult, CheckSkip, DownloadChecks
 from distribution_inventory import MissingYamlRegistration, read_releases, reconcile_version
 from moss_entry import read_entry
+from moss_target import bind_report_origin, moss_origin
 from publish_distribution_observations import MODULE, MON, write_report
 from update_kg_sizes import CATALOG, complete_rows, latest, term, version_inventory
 
@@ -148,8 +149,9 @@ def previous_check(graph, reg, kind, before):
     return date, graph.value(subject, MON.run), graph.value(subject, MON.outcome)
 
 
-def integrity_queue(registrations, checker):
+def integrity_queue(registrations, checker, *, endpoint=None):
     """Keep unknown history out of the rotation and put unchecked registrations first."""
+    endpoint = moss_origin() if endpoint is None else endpoint
     excluded = {}
     groups = defaultdict(list)
     for reg in registrations:
@@ -161,7 +163,7 @@ def integrity_queue(registrations, checker):
 
     def history(group):
         try:
-            return read_entry(group, MODULE, allow_missing=True)
+            return read_entry(group, MODULE, allow_missing=True, endpoint=endpoint)
         except (OSError, ValueError, SyntaxError, ParserError, requests.RequestException):
             return None
 
@@ -186,7 +188,8 @@ def code(value):
     return "<code>" + escape(str(value).replace("\n", " ").replace("\r", " ")).replace("|", "&#124;") + "</code>"
 
 
-def follow_up(results, run_iri, targeted):
+def follow_up(results, run_iri, targeted, *, endpoint=None):
+    endpoint = moss_origin() if endpoint is None else endpoint
     lines, histories = [], {}
     for result in results:
         if not isinstance(result, CheckResult):
@@ -203,7 +206,7 @@ def follow_up(results, run_iri, targeted):
             continue
         if reg.group not in histories:
             try:
-                histories[reg.group] = read_entry(reg.group, MODULE, allow_missing=True)
+                histories[reg.group] = read_entry(reg.group, MODULE, allow_missing=True, endpoint=endpoint)
             except (OSError, ValueError, SyntaxError, ParserError, requests.RequestException):
                 histories[reg.group] = None
                 lines.append(f"- Previous MOSS access history unavailable for {code(reg.group)}.")
@@ -268,7 +271,7 @@ def catalog_summary(results, problems, selected_count, elapsed, mode):
 
 
 def write_summary(path, results, problems, checker, mode, run_iri, dry_run, targeted, *,
-                  catalog_wide=False, scheduled=False, selected_count=None, elapsed=0):
+                  catalog_wide=False, scheduled=False, selected_count=None, elapsed=0, endpoint=None):
     scope = "catalog-wide" if catalog_wide else "targeted release" if targeted else "pilot"
     publication = "Dry run (MOSS publication disabled)." if dry_run else "Report prepared for the MOSS publish job."
     if catalog_wide and not scheduled:
@@ -301,7 +304,7 @@ def write_summary(path, results, problems, checker, mode, run_iri, dry_run, targ
         lines += ["", "### Inventory issues", ""]
         lines.extend(f"- {code(target)}: {code(problem)}" for target, problem in sorted(problems.items()))
     if not catalog_wide or mode == "integrity":
-        notes = follow_up(results, run_iri, targeted)
+        notes = follow_up(results, run_iri, targeted, endpoint=endpoint)
         lines += ["", "### Maintainer review", ""]
         lines.extend(notes or ["No follow-up candidates in this run."])
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -309,6 +312,7 @@ def write_summary(path, results, problems, checker, mode, run_iri, dry_run, targ
 
 def collect(repo, output, mode, run_iri, *, version=None, distribution=None, limits=CheckLimits(),
             dry_run=True, catalog_wide=False, schedule=None):
+    endpoint = moss_origin()
     if schedule is not None:
         if schedule not in SCHEDULES or any(value is not None for value in (mode, version, distribution)) or catalog_wide:
             raise ValueError("A scheduled run requires a configured schedule without manual inputs")
@@ -331,11 +335,12 @@ def collect(repo, output, mode, run_iri, *, version=None, distribution=None, lim
     except (OSError, ValueError, requests.RequestException):
         write_summary(output / "summary.md", results, {"Databus": "could not resolve requested registrations"},
                       checker, mode, run_iri, dry_run, version is not None,
-                      catalog_wide=catalog_wide, scheduled=schedule is not None, elapsed=monotonic() - started)
+                      catalog_wide=catalog_wide, scheduled=schedule is not None, elapsed=monotonic() - started,
+                      endpoint=endpoint)
         raise
     exclusions = {}
     if catalog_wide and mode == "integrity":
-        registrations, exclusions = integrity_queue(registrations, checker)
+        registrations, exclusions = integrity_queue(registrations, checker, endpoint=endpoint)
     report = output / "observations.ttl"
     for index, reg in enumerate(registrations):
         if reg.distribution in exclusions:
@@ -352,9 +357,10 @@ def collect(repo, output, mode, run_iri, *, version=None, distribution=None, lim
         # Keep intermediate reports without reserializing the whole catalog after every probe.
         if not catalog_wide or index % 25 == 0 or index == len(registrations) - 1:
             write_report(report, results, run_iri, report_only=catalog_wide and dry_run)
+            bind_report_origin(report, endpoint)
     write_summary(output / "summary.md", results, problems, checker, mode, run_iri, dry_run, version is not None,
                   catalog_wide=catalog_wide, scheduled=schedule is not None, selected_count=selected_count,
-                  elapsed=monotonic() - started)
+                  elapsed=monotonic() - started, endpoint=endpoint)
     if not results:
         raise ValueError("No monitoring records produced. See the run summary.")
     return results

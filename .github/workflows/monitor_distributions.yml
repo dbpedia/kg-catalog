@@ -42,6 +42,8 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 65
+    outputs:
+      moss_target: ${{ steps.moss.outputs.target }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,8 +53,15 @@ jobs:
           python-version: "3.11"
       - name: Install catalog dependencies
         run: python -m pip install 'requests>=2.31,<3' 'rdflib>=7,<8' 'PyYAML>=6,<7'
+      - name: Resolve MOSS target
+        id: moss
+        env:
+          KG_CATALOG_MOSS_TARGET: ${{ vars.KG_CATALOG_MOSS_TARGET }}
+        run: python scripts/moss_target.py >> "$GITHUB_OUTPUT"
+
       - name: Run distribution checks
         env:
+          KG_CATALOG_MOSS_TARGET: ${{ steps.moss.outputs.target }}
           EVENT_NAME: ${{ github.event_name }}
           SCHEDULE: ${{ github.event.schedule }}
           CATALOG_WIDE: ${{ inputs.catalog_wide }}
@@ -135,7 +144,15 @@ jobs:
         with:
           name: distribution-monitoring-${{ github.run_id }}
           path: monitoring-report
+      - name: Verify the saved report target
+        env:
+          KG_CATALOG_MOSS_TARGET: ${{ needs.checks.outputs.moss_target }}
+        run: |
+          test -n "$KG_CATALOG_MOSS_TARGET"
+          python scripts/moss_target.py --report monitoring-report/observations.ttl
       - name: Publish only the saved observations
         env:
-          MOSS_KG_CATALOG: ${{ secrets.MOSS_KG_CATALOG }}
-        run: python scripts/publish_distribution_observations.py monitoring-report/observations.ttl --publish
+          KG_CATALOG_MOSS_TARGET: ${{ needs.checks.outputs.moss_target }}
+          MOSS_KG_CATALOG: ${{ needs.checks.outputs.moss_target == 'development' && secrets.MOSS_KG_CATALOG || '' }}
+          MOSS_KG_CATALOG_PROD: ${{ needs.checks.outputs.moss_target == 'production' && secrets.MOSS_KG_CATALOG_PROD || '' }}
+        run: python scripts/publish_distribution_observations.py monitoring-report/observations.ttl --require-bound-report --publish

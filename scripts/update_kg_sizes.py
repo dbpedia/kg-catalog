@@ -9,6 +9,7 @@ import requests
 from rdflib import Literal, URIRef
 
 from moss_entry import BYTE_SIZE, read_entry, save_entry
+from moss_target import moss_origin
 
 ENDPOINT = "https://databus.dbpedia.org/sparql"
 CATALOG = "https://databus.dbpedia.org/knowledge-graph-catalog"
@@ -200,8 +201,9 @@ def summarize(groups):
     return sizes, total
 
 
-def publish_size(resource, module, size):
-    graph = read_entry(resource, module, allow_missing=resource == CATALOG)
+def publish_size(resource, module, size, *, endpoint=None):
+    endpoint = moss_origin() if endpoint is None else endpoint
+    graph = read_entry(resource, module, allow_missing=resource == CATALOG, endpoint=endpoint)
     subject = URIRef(resource)
     current = set(graph.objects(subject, BYTE_SIZE))
     expected = set() if size is None else {Literal(str(size))}
@@ -210,16 +212,17 @@ def publish_size(resource, module, size):
     graph.remove((subject, BYTE_SIZE, None))
     for value in expected:
         graph.add((subject, BYTE_SIZE, value))
-    save_entry(resource, module, graph)
+    save_entry(resource, module, graph, endpoint=endpoint)
 
 
 def run(dry_run):
+    endpoint = moss_origin()
     sizes, total = summarize(compute())
     if dry_run:
         return
     for kg, size in sizes.items():
-        publish_size(kg, "kg-metadata", size)
-    publish_size(CATALOG, "kg-catalog-metadata", total)
+        publish_size(kg, "kg-metadata", size, endpoint=endpoint)
+    publish_size(CATALOG, "kg-catalog-metadata", total, endpoint=endpoint)
 
 
 if __name__ == "__main__":

@@ -58,6 +58,7 @@ CATALOG = "https://databus.dbpedia.org/knowledge-graph-catalog"
 ENDPOINTS = {
     "databus": "https://databus.dbpedia.org/sparql",
     "moss-dev": "https://moss.dev.dbpedia.link/sparql",
+    "moss-prod": "https://moss.mods.dbpedia.org/sparql",
 }
 PREFIXES = """PREFIX db: <https://dataid.dbpedia.org/databus#>
 PREFIX dct: <http://purl.org/dc/terms/>
@@ -92,8 +93,8 @@ USAGE = """Usage:
   dbpedia-catalog github-read backend {pr-evidence|pr-changes|pr-review|issue-context|catalog-context|path-history} ID
   dbpedia-catalog sparql-read databus catalog-smoke
   dbpedia-catalog sparql-read databus kg-versions KG-ID
-  dbpedia-catalog sparql-read moss-dev {catalog-size|monitoring-smoke}
-  dbpedia-catalog sparql-read moss-dev {kg-size|kg-monitoring} KG-ID"""
+  dbpedia-catalog sparql-read {moss-dev|moss-prod} {catalog-size|monitoring-smoke}
+  dbpedia-catalog sparql-read {moss-dev|moss-prod} {kg-size|kg-monitoring} KG-ID"""
 
 
 class RefuseRedirects(HTTPRedirectHandler):
@@ -122,7 +123,7 @@ def sparql_request(arguments):
     if len(arguments) < 2:
         raise ValueError("Choose a SPARQL endpoint alias and a named query.")
     endpoint, name, *rest = arguments
-    key = (endpoint, name)
+    key = ("moss-dev" if endpoint == "moss-prod" else endpoint, name)
     if key in CATALOG_QUERIES and not rest:
         template, resource = CATALOG_QUERIES[key], CATALOG
     elif key in KG_QUERIES and len(rest) == 1 and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}", rest[0]):

@@ -10,6 +10,7 @@ from rdflib.compare import isomorphic
 from rdflib.namespace import DCTERMS, FOAF, RDF, VOID
 
 from moss_entry import read_entry, save_entry
+from moss_target import moss_origin
 
 SCHEMA = Namespace("https://schema.org/")
 GROUP = URIRef("https://dataid.dbpedia.org/databus#Group")
@@ -111,6 +112,7 @@ def merged_graph(existing, subject, data):
 
 
 def publish(path):
+    endpoint = moss_origin()
     with path.open(encoding="utf-8") as source:
         data = yaml.safe_load(source)
     if not data.get("moss-publish"):
@@ -120,10 +122,10 @@ def publish(path):
     if any(not part or part in (".", "..") or re.search(r"[/#?]", part) for part in parts):
         raise ValueError("Expected a Databus account and KG identifier")
     resource = str(iri("https://databus.dbpedia.org/" + "/".join(parts)))
-    existing = read_entry(resource, "kg-metadata", allow_missing=True)
+    existing = read_entry(resource, "kg-metadata", allow_missing=True, endpoint=endpoint)
     updated = merged_graph(existing, URIRef(resource), data)
     if not isomorphic(existing, updated):
-        save_entry(resource, "kg-metadata", updated)
+        save_entry(resource, "kg-metadata", updated, endpoint=endpoint)
     data["moss-publish"] = False
     with path.open("w", encoding="utf-8") as target:
         yaml.safe_dump(data, target, sort_keys=False, allow_unicode=True)

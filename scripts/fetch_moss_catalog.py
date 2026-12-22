@@ -16,7 +16,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-BASE = 'https://moss.dev.dbpedia.link'
+from moss_target import moss_origin
+
 GROUP_PREFIX = 'https://databus.dbpedia.org/knowledge-graph-catalog/'
 QUERY = '''PREFIX databus: <https://dataid.dbpedia.org/databus#>
 SELECT DISTINCT ?s WHERE {
@@ -37,6 +38,13 @@ def request(url, timeout, retries, data=None, accept='text/turtle'):
     for attempt in range(retries + 1):
         try:
             with urllib.request.urlopen(req, timeout=timeout) as response:
+                requested = urllib.parse.urlsplit(url)
+                received = urllib.parse.urlsplit(response.geturl())
+                if (requested.scheme, requested.netloc) != (received.scheme, received.netloc):
+                    raise ValueError('MOSS export was redirected to a different origin')
+                if (response.status != 200 or response.headers.get('X-SQL-State')
+                        or response.headers.get('X-SPARQL-MaxRows')):
+                    raise ValueError('MOSS export returned an incomplete or unexpected response')
                 return response.read(), response.headers.get('Content-Type', '')
         except urllib.error.HTTPError as e:
             if e.code == 404:
@@ -93,7 +101,7 @@ def discover(base, timeout, retries):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--base-url', default=BASE, help='MOSS server (default: dev instance)')
+    p.add_argument('--base-url', help='Override the configured MOSS origin for this read-only export')
     p.add_argument('--output', default='kg-level-metadata')
     p.add_argument('--kg', action='append', help='Fetch given KG directly, bypassing SPARQL (repeatable)')
     p.add_argument('--limit', type=int, default=0, help='First N discovered KGs; 0 means all')
@@ -101,12 +109,14 @@ def main():
     p.add_argument('--retries', type=int, default=2)
     args = p.parse_args()
     logging.basicConfig(level=logging.INFO, format='%(levelname)s %(message)s')
-    base = args.base_url.rstrip('/')
+    base = (args.base_url or moss_origin()).rstrip('/')
     out = Path(args.output)
     out.mkdir(parents=True, exist_ok=True)
     provenance = out / 'provenance'
     provenance.mkdir(parents=True, exist_ok=True)
     if args.kg:
+        if any((provenance / name).exists() for name in ('discovery.sparql', 'discovery.json')):
+            p.error('Use a clean output directory for a direct KG export when discovery evidence exists')
         groups = {validate_group(GROUP_PREFIX + kg): GROUP_PREFIX + kg for kg in args.kg}
         LOG.info('Direct KG test mode: %d groups (no SPARQL discovery)', len(groups))
     else:

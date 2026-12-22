@@ -38,6 +38,12 @@ jobs:
       - name: Install Python dependencies
         run: python -m pip install 'requests>=2.31,<3' 'rdflib>=7,<8' 'PyYAML>=6,<7'
 
+      - name: Resolve MOSS target
+        id: moss
+        env:
+          KG_CATALOG_MOSS_TARGET: ${{ vars.KG_CATALOG_MOSS_TARGET }}
+        run: python scripts/moss_target.py >> "$GITHUB_OUTPUT"
+
       - name: Compute monthly release tag
         id: release
         env:
@@ -98,10 +104,13 @@ jobs:
         run: python scripts/fetch_databus_catalog_fixed.py --output kg-release-metadata
 
       - name: Export MOSS KG metadata
+        env:
+          KG_CATALOG_MOSS_TARGET: ${{ steps.moss.outputs.target }}
         run: python scripts/fetch_moss_catalog.py --output kg-level-metadata
 
       - name: Assemble and analyze snapshot
         env:
+          KG_CATALOG_MOSS_TARGET: ${{ steps.moss.outputs.target }}
           TAG: ${{ steps.release.outputs.tag }}
           PREV_TAG: ${{ steps.previous.outputs.tag }}
           PREV_MODE: ${{ steps.previous.outputs.mode }}
