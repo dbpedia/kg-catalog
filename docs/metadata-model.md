@@ -44,6 +44,13 @@ A KG can have several artifacts; an artifact can have several versions; a versio
 
 Other fields can exist in legacy or KG-specific records. This table describes **current practice**, not a fully enforced formal schema. Some existing metadata-only KG entries do not define artifacts. The repository does not currently provide a single schema for validating all YAML metadata on pull requests.
 
+### Field guidance
+
+- **`abstract` length:** Keep the top-level `abstract` at **300 characters or fewer**. The guided submission form and its validator enforce this limit, and longer abstracts are rejected during Databus publication. Put longer text in `description` instead.
+- **Top-level vs. version `license`:** The top-level `license` describes the knowledge graph as a whole in the catalog. Each version also carries its own `license`, which is required and is the license used when that version is published. Repeat the license at version level even when it is the same as the top-level license; use a different version license when a release is published under different terms.
+- **Uncompressed distributions:** `compression` is optional. For an uncompressed file, omit the `compression` field entirely (the Databus publisher then records it as `none`); do not leave it empty. For compressed files, set it to the compression used, such as `gz`, `bz2`, or `zip`.
+- **Optional fields with no value:** Omit optional fields or sections that do not apply instead of keeping them with an empty value. For example, if a KG has no SPARQL endpoint, leave out the whole `sparql` section rather than writing `sparql:` with nothing under it.
+
 ## MOSS entry ownership
 
 | Writer | Owned statements |
