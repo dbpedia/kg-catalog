@@ -1,0 +1,16 @@
+databus-account: knowledge-graph-catalog
+id: dblp
+title: dblp Artifacts
+abstract: Artifacts related to the dblp computer science bibliography, including RDF and XML snapshot releases on DROPS.
+description: Collection of artifacts related to the dblp computer science bibliography hosted on the Dagstuhl Research Online Publication Server (DROPS), including RDF Snapshot and XML Snapshot releases.
+homepage: https://drops.dagstuhl.de/entities/collection/dblp
+domains:
+  - Publications, Education & Research
+keywords:
+  - dblp
+  - computer science
+  - bibliography
+  - rdf
+  - xml
+moss-publish: false
+databus-publish: false
