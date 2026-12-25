@@ -48,7 +48,20 @@ for artifact in data.get("artifacts", []):
                     allow_redirects=True,
                     timeout=10,
                 )
-                new_status = "active" if resp.status_code == 200 else "error"
+                if resp.status_code in (405, 501):
+                    # Some download servers implement GET but reject HEAD.
+                    # Stream a range request so even servers ignoring Range do not
+                    # cause an entire distribution to be downloaded.
+                    with requests.get(
+                        url,
+                        headers={**REQUEST_HEADERS, "Range": "bytes=0-0"},
+                        allow_redirects=True,
+                        timeout=10,
+                        stream=True,
+                    ) as fallback:
+                        new_status = "active" if fallback.status_code in (200, 206) else "error"
+                else:
+                    new_status = "active" if resp.status_code == 200 else "error"
             except requests.RequestException:
                 new_status = "error"
 
