@@ -20,9 +20,11 @@ def get_current_yaml_version():
     with open(YAML_FILE, "r") as f:
         data = yaml.safe_load(f)
 
-    latest_version_entry = data['artifacts'][0]['versions'][-1]
-    latest_version_str = str(latest_version_entry['version'])  # e.g., "2025-10-01"
-    latest_version_date = datetime.strptime(latest_version_str, "%Y-%m-%d").date()
+    version_dates = [
+        datetime.strptime(str(entry['version']), "%Y-%m-%d").date()
+        for entry in data['artifacts'][0]['versions']
+    ]
+    latest_version_date = max(version_dates)
 
     return latest_version_date, data
 
@@ -94,6 +96,13 @@ def update_yaml(new_date, url, size, data):
             }
         ]
     }
+
+    existing_versions = {
+        str(entry['version']) for entry in data['artifacts'][0]['versions']
+    }
+    if new_version_str in existing_versions:
+        print(f"Version {new_version_str} already exists in YAML; skipping duplicate.")
+        return
 
     data['artifacts'][0]['versions'].append(new_version_entry)
 
