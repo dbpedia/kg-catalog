@@ -81,7 +81,7 @@ Develop and test the Skill in a separate feature checkout with fixtures and mock
 
 ## Checking registered volume
 
-From the repository root, run `python3 -m unittest discover -s tests -v` with requests, rdflib and PyYAML installed. For a live read-only check use `python3 scripts/update_kg_sizes.py --dry-run`. It prints selected version IRIs, individual sizes, the catalog sum, metadata coverage and one-byte review candidates. It requires access to Databus and no MOSS credentials.
+From the repository root, run `python3 -B -m unittest discover -s tests -v` with requests, rdflib and PyYAML installed. These tests are offline. For a live read-only check use `python3 scripts/update_kg_sizes.py --dry-run`. It prints selected version IRIs, individual sizes, the catalog sum, metadata coverage and one-byte review candidates. It requires access to Databus and no MOSS credentials.
 
 Compare the exact byte counts before rounding. Investigate ambiguous release labels, cardinality mismatches and incomplete endpoint responses before retrying. Failed computation prevents all size saves. MOSS saves entries individually: after a publication failure, inspect the failed entry and rerun to reconcile earlier successful saves. The catalog save runs last. A concurrent writer outside the shared GitHub workflow queue can still race a read/modify/save.
 
@@ -109,10 +109,10 @@ Use an isolated Python environment if preferred. For checks that do **not** publ
 
 ```bash
 python3 -m pip install 'PyYAML>=6,<7'
-python3 scripts/export_yaml_catalog.py --repo . --output /tmp/kg-catalog-source-check --no-zip
+python3 -B scripts/check_catalog.py
 ```
 
-This confirms YAML parsing and directory/ID matching, but not all required metadata fields, URLs, or external service behavior. For scripts involving SPARQL/RDF, `requests` and `rdflib` are commonly required; check the specific script and workflow before running.
+The command reuses the YAML exporter with a temporary output directory that it always removes, so there is no output path to choose or clean up. It makes no network requests and exits nonzero on failure. This confirms YAML parsing and directory/ID matching, but not all required metadata fields, URLs, or external service behavior. For scripts involving SPARQL/RDF, `requests` and `rdflib` are commonly required; check the specific script and workflow before running.
 
 Avoid calling publisher or removal scripts directly during routine verification: they may mutate external systems.
 
