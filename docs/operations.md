@@ -94,7 +94,7 @@ Avoid calling publisher or removal scripts directly during routine verification:
 | Symptom | Check | Recovery principle |
 | --- | --- | --- |
 | New KG Issue does not generate PR | `new-kg` label, validation comment, workflow run, bot PR permissions | Correct the issue; rerun or investigate permissions; do not bypass review |
-| Duplicate KG ID accepted | `validate_new_kg.py` currently checks `kgs/` rather than `knowledge-graphs/` | Fix validator; inspect for collisions before merging |
+| Duplicate KG ID accepted | `validate_new_kg.py` resolves existing IDs under `knowledge-graphs/<id>/metadata.yaml`; `generate_metadata.py` refuses to overwrite metadata | Inspect for collisions and incorrect workflow output before merging |
 | Direct PR lacks validation result | No dedicated `pull_request` validation workflow currently configured | Manually validate YAML and structure; add PR CI as a future improvement |
 | Dataset remains `pending`/`error` | URL HEAD status, redirects, publisher restrictions, network, `status` field | Correct or verify the URL; do not mark `active` without evidence |
 | Databus publish fails | API key, account, Databus response, distribution checksum/size, endpoint availability | Restore access and fix metadata; rerun only after identifying partial publications |

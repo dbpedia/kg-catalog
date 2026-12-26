@@ -6,6 +6,7 @@ from urllib.parse import urlparse
 import yaml
 
 
+REPO_ROOT = Path(__file__).resolve().parent.parent
 body = os.environ.get("ISSUE_BODY", "")
 
 errors = []
@@ -93,7 +94,8 @@ def kg_id_exists(kg_id):
         return False
 
     metadata_file = (
-        Path("kgs")
+        REPO_ROOT
+        / "knowledge-graphs"
         / kg_id
         / "metadata.yaml"
     )
