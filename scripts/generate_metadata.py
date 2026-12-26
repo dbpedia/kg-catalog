@@ -5,6 +5,7 @@ from pathlib import Path
 import yaml
 
 
+REPO_ROOT = Path(__file__).resolve().parent.parent
 body = os.environ.get("ISSUE_BODY", "")
 
 
@@ -350,20 +351,32 @@ if any([
 # Create output directory
 # --------------------------------------------------
 
-output_dir = Path(
-    "knowledge-graphs"
-) / kg_id
+if not re.fullmatch(r"[a-z0-9-]+", kg_id or ""):
+
+    raise ValueError(
+        f"Invalid KG ID: {kg_id!r}"
+    )
 
 
-output_dir.mkdir(
-    parents=True,
-    exist_ok=True
-)
+output_dir = REPO_ROOT / "knowledge-graphs" / kg_id
 
 
 output_file = (
     output_dir /
     "metadata.yaml"
+)
+
+
+if output_file.exists():
+
+    raise FileExistsError(
+        f"Metadata already exists: {output_file}"
+    )
+
+
+output_dir.mkdir(
+    parents=True,
+    exist_ok=True
 )
 
 

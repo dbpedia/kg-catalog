@@ -121,7 +121,7 @@ Avoid calling publisher or removal scripts directly during routine verification:
 | Symptom | Check | Recovery principle |
 | --- | --- | --- |
 | New KG Issue does not generate PR | `new-kg` label, validation comment, workflow run, bot PR permissions | Correct the issue; rerun or investigate permissions; do not bypass review |
-| Duplicate KG ID accepted | `validate_new_kg.py` currently checks `kgs/` rather than `knowledge-graphs/` | Fix validator; inspect for collisions before merging |
+| Duplicate KG ID accepted | `validate_new_kg.py` resolves existing IDs under `knowledge-graphs/<id>/metadata.yaml`; `generate_metadata.py` refuses to overwrite metadata | Inspect for collisions and incorrect workflow output before merging |
 | Direct PR lacks validation result | No dedicated `pull_request` validation workflow currently configured | Manually validate YAML and structure; add PR CI as a future improvement |
 | Dataset remains `pending`/`error` | URL HEAD status, redirects, publisher restrictions, network, `status` field | Correct or verify the URL; do not mark `active` without evidence |
 | Databus publish fails | API key, account, Databus response, distribution checksum/size, endpoint availability | Restore access and fix metadata; rerun only after identifying partial publications |
@@ -188,10 +188,9 @@ We welcome new contributors and are happy to help you get started! Before commen
 ## Known improvements to prioritize
 
 1. Add a schema-backed **pull-request validation** workflow for every `knowledge-graphs/**/*.yaml` change.
-2. Correct the duplicate-KG lookup path in `scripts/validate_new_kg.py`.
-3. Decide and document the intended **production MOSS endpoint** (currently development URL is hardcoded in several scripts).
-4. Add an appropriate `.gitignore` and clarify repository code/data licensing (the repository does not currently include a LICENSE file).
-5. Add lightweight script tests/fixtures and documented expectations for checksum handling and external publication errors.
-6. Define and test a rollback/reconciliation procedure for partial Databus/MOSS publication.
+2. Decide and document the intended **production MOSS endpoint** (currently development URL is hardcoded in several scripts).
+3. Add an appropriate `.gitignore` and clarify repository code/data licensing (the repository does not currently include a LICENSE file).
+4. Add lightweight script tests/fixtures and documented expectations for checksum handling and external publication errors.
+5. Define and test a rollback/reconciliation procedure for partial Databus/MOSS publication.
 
 Track these as GitHub Issues rather than describing them as already implemented.
