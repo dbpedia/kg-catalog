@@ -20,7 +20,12 @@ def select(current, releases_json, tags_text, limit=1000):
     records = json.loads(releases_json)
     if not isinstance(records, list):
         raise ValueError('GitHub release response must be a JSON list')
-    if len(records) >= limit:
+    if type(limit) is not int or limit <= 0:
+        raise ValueError('Release listing limit must be a positive integer')
+    monthly_records = [row for row in records
+                       if isinstance(row, dict) and isinstance(row.get('tagName'), str)
+                       and RELEASE_RE.fullmatch(row['tagName'])]
+    if len(records) >= limit and len(monthly_records) == len(records):
         raise ValueError('Release listing might be truncated (%d results); '
                          'paginate instead of guessing the previous release' % limit)
     released = set()
