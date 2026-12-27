@@ -169,7 +169,7 @@ def main():
         writer.writeheader()
         writer.writerows(manifest)
     LOG.info('Finished: %s; manifest: %s', counts, provenance / 'manifest.csv')
-    return 1 if counts['failed'] else 0
+    return 1 if counts['failed'] or counts['missing'] else 0
 
 
 if __name__ == '__main__':
