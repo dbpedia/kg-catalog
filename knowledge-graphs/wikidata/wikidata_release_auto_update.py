@@ -16,7 +16,6 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 YAML_FILE = Path(os.environ.get("WIKIDATA_METADATA_FILE", SCRIPT_DIR / "metadata.yaml"))
 DUMPS_INDEX_URL = "https://dumps.wikimedia.org/wikidatawiki/entities/"
 TIMEOUT = 30
-HARDCODED_SHA256 = "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
 REQUEST_HEADERS = {
     "User-Agent": (
         "kg-catalog-wikidata-release-updater/1.0 "
@@ -151,7 +150,6 @@ def build_version_entry(artifact: dict, version: date, license_url: str) -> dict
                 "format": file_format,
                 "compression": compression,
                 "size": fetch_file_size(url),
-                "sha256": HARDCODED_SHA256,
                 "status": "pending",
             }
         )
