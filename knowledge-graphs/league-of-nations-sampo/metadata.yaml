@@ -1,0 +1,59 @@
+databus-account: knowledge-graph-catalog
+id: league-of-nations-sampo
+title: League of Nations Sampo – Minutes of Multilateralism
+abstract: A knowledge graph of the League of Nations Assembly minutes (1920–1946)
+  and the people, organizations and places mentioned in them. About 5 million RDF
+  triples with a public SPARQL endpoint.
+description: '**League of Nations Sampo** publishes the minutes of the Assembly of
+  the League of Nations (1920–1946) as Linked Open Data. The English and French texts
+  were converted from digitized documents using text recognition and named entity
+  recognition.
+
+
+  The graph links about 12,500 speeches to the people, organizations, places, dates
+  and topics mentioned in them. It also describes the lives, occupations and memberships
+  of the people involved, with links to Wikidata, GeoNames, VIAF, GND and LONSEA.
+  The data model builds on CIDOC CRM, BioCRM and SKOS.
+
+
+  The graph is part of the Minutes of Multilateralism project of the Geneva Graduate
+  Institute, Aalto University and the École nationale des chartes, and it powers the
+  semantic portal https://minutes.ldf.fi. Reference: Leskinen et al. (2026), ESWC
+  2026, https://doi.org/10.1007/978-3-032-25159-6_1'
+databus-publish: true
+moss-publish: true
+license: https://creativecommons.org/licenses/by/4.0/
+homepage: https://seco.cs.aalto.fi/projects/minutes/
+domains:
+- Media, Culture & Entertainment
+keywords:
+- League of Nations
+- multilateralism
+- meeting minutes
+- political speeches
+- prosopography
+- digital humanities
+- CIDOC CRM
+sparql:
+- name: main
+  url: https://ldf.fi/lon/sparql
+artifacts:
+- artifact: minutes-data
+  title: League of Nations Sampo data dump
+  abstract: The complete Turtle dump of the League of Nations knowledge graph.
+  description: 'The complete RDF dump as published on Zenodo: 13 Turtle files in one
+    ZIP archive, covering minutes, speeches, sentences, actors, events, places, occupations,
+    times, concepts, references, the schema, portal data and a VoID description. The
+    archive also contains four CSV tables with a tabular version of part of the data.'
+  versions:
+  - version: 2026.03.04
+    title: League of Nations Sampo data dump v1.1 (2026-03-04)
+    description: Version 1.1, published on Zenodo on 2026-03-04 (https://doi.org/10.5281/zenodo.18867718).
+    license: https://creativecommons.org/licenses/by/4.0/
+    distributions:
+    - file: https://zenodo.org/records/18867718/files/minutes-data-v1.1.0.zip?download=1
+      format: ttl
+      compression: zip
+      status: pending
+      sha256: 167187513aaaee52ed1af15dd14019c279aab22563f598b923d112af245a954a
+      size: 152587608
