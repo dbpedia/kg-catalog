@@ -1330,22 +1330,22 @@ artifacts:
       compression: bz2
       size: 198897926065
       sha256: abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd
-      status: pending
+      status: active
     - file: https://dumps.wikimedia.org/wikidatawiki/entities/20261228/wikidata-20261228-all-BETA.nt.gz
       format: nt
       compression: gz
       size: 257339603445
       sha256: abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd
-      status: pending
+      status: active
     - file: https://dumps.wikimedia.org/wikidatawiki/entities/20261228/wikidata-20261228-all-BETA.ttl.bz2
       format: ttl
       compression: bz2
       size: 127555120893
       sha256: abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd
-      status: pending
+      status: active
     - file: https://dumps.wikimedia.org/wikidatawiki/entities/20261228/wikidata-20261228-all-BETA.ttl.gz
       format: ttl
       compression: gz
       size: 156517122729
       sha256: abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd
-      status: pending
+      status: active
