@@ -331,14 +331,14 @@ def parse_rdf(snapshot, kind, row, uri):
     return graph
 
 
-def canonical_utc(value):
+def parse_utc(value):
     try:
         parsed = datetime.fromisoformat(value.replace('Z', '+00:00'))
         if parsed.tzinfo is None:
-            return ''
-        return parsed.astimezone(timezone.utc).isoformat().replace('+00:00', 'Z')
-    except ValueError:
-        return ''
+            return None
+        return parsed.astimezone(timezone.utc)
+    except (ValueError, OverflowError):
+        return None
 
 
 def write_summary(snapshot, kg_ids, release, timestamp, outpath):
@@ -354,7 +354,7 @@ def write_summary(snapshot, kg_ids, release, timestamp, outpath):
             artifacts_by_kg[kg_from_uri(uri, 2)] += 1
     versions_by_kg = Counter()
     formats_by_kg = defaultdict(set)
-    latest_by_kg = {}  # kg_id -> (ISO date, version_uri)
+    latest_by_kg = {}  # kg_id -> (UTC datetime, version_uri)
     for row in snapshot.manifests[KINDS[1]]:
         uri = row['version_uri']
         kg = kg_from_uri(uri, 3)
@@ -362,11 +362,12 @@ def write_summary(snapshot, kg_ids, release, timestamp, outpath):
         graph = parse_rdf(snapshot, KINDS[1], row, uri)
         formats_by_kg[kg].update(str(o) for o in graph.objects(None, FORMAT))
         for issued in graph.objects(URIRef(uri), ISSUED):
-            date = canonical_utc(str(issued))
-            if date:
-                current = (date, uri)
-                if current > latest_by_kg.get(kg, ('', '')):
-                    latest_by_kg[kg] = current
+            issued_at = parse_utc(str(issued))
+            if issued_at is None:
+                continue
+            current = (issued_at, uri)
+            if kg not in latest_by_kg or current > latest_by_kg[kg]:
+                latest_by_kg[kg] = current
     fieldnames = [
         'snapshot_id', 'snapshot_timestamp_utc', 'kg_id', 'title', 'source_license',
         'source_metadata_present', 'databus_group_metadata_present',
@@ -381,7 +382,8 @@ def write_summary(snapshot, kg_ids, release, timestamp, outpath):
             record = yaml.safe_load(snapshot.read(KINDS[0], yaml_rows[kg]['path']))
             if not isinstance(record, dict):
                 raise RuntimeError('Invalid YAML description for %s' % kg)
-            last_date, last_uri = latest_by_kg.get(kg, ('', ''))
+            last_date, last_uri = latest_by_kg.get(kg, (None, ''))
+            last_issued = last_date.isoformat().replace('+00:00', 'Z') if last_date else ''
             writer.writerow({
                 'snapshot_id': release,
                 'snapshot_timestamp_utc': timestamp,
@@ -393,7 +395,7 @@ def write_summary(snapshot, kg_ids, release, timestamp, outpath):
                 'databus_artifact_count': artifacts_by_kg[kg],
                 'databus_version_count': versions_by_kg[kg],
                 'databus_formats': ';'.join(sorted(formats_by_kg[kg])),
-                'latest_databus_version_issued_at_utc': last_date,
+                'latest_databus_version_issued_at_utc': last_issued,
                 'latest_databus_version_uri': last_uri,
                 'kg_level_metadata_present': str(kg in moss_rows).lower(),
             })
