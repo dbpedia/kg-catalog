@@ -1,0 +1,53 @@
+databus-account: knowledge-graph-catalog
+id: mesh
+title: Medical Subject Headings (MeSH) RDF
+abstract: MeSH RDF is the linked-data form of the NLM controlled vocabulary used to
+  index biomedical literature, covering descriptors, qualifiers, concepts, terms and
+  supplementary concept records.
+description: Medical Subject Headings (MeSH) is the controlled vocabulary thesaurus
+  of the U.S. National Library of Medicine (NLM), used to index articles for PubMed
+  and MEDLINE. MeSH RDF publishes descriptors, qualifiers, supplementary concept records,
+  concepts, terms and their tree numbers and relationships as linked data. NLM provides
+  the full dataset as one gzip-compressed N-Triples file and a public SPARQL endpoint.
+  Data courtesy of the U.S. National Library of Medicine.
+moss-publish: true
+databus-publish: true
+license: https://www.nlm.nih.gov/databases/download/terms_and_conditions_mesh.html
+homepage: https://id.nlm.nih.gov/mesh/
+domains:
+- Life Sciences & Health
+keywords:
+- MeSH
+- Medical Subject Headings
+- National Library of Medicine
+- biomedical vocabulary
+- thesaurus
+- PubMed
+- linked data
+- N-Triples
+sparql:
+- name: main
+  url: https://id.nlm.nih.gov/mesh/sparql
+  ui: https://id.nlm.nih.gov/mesh/query
+artifacts:
+- artifact: mesh
+  title: MeSH RDF
+  abstract: The complete MeSH RDF dataset as gzip-compressed N-Triples.
+  description: Descriptors, qualifiers, supplementary concept records, concepts and
+    terms of Medical Subject Headings, with their relationships, in MeSH RDF.
+  versions:
+  - version: rolling
+    title: MeSH RDF (rolling)
+    abstract: The latest complete MeSH RDF N-Triples dump published by NLM.
+    description: Rolling download of the complete MeSH RDF dataset in gzip-compressed
+      N-Triples. NLM posts MeSH RDF files every weekday and overwrites this file, so
+      its contents change between downloads. Earlier production years are kept in
+      year folders on the same server.
+    license: https://www.nlm.nih.gov/databases/download/terms_and_conditions_mesh.html
+    distributions:
+    - file: https://nlmpubs.nlm.nih.gov/projects/mesh/rdf/mesh.nt.gz
+      format: nt
+      compression: gz
+      status: pending
+      sha256: 85cedce31ade15f50f080c443971d6f2f11b391869062931d24c73d96b5d5de7
+      size: 120905254
