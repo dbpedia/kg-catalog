@@ -30,9 +30,10 @@ def delete_resource(uri, api_key):
 
     if response.status_code in (200, 204):
         print("✅ Deleted successfully")
-    else:
-        print(f"❌ Failed ({response.status_code})")
-        print(response.text)
+        return True
+    print(f"❌ Failed ({response.status_code})")
+    print(response.text)
+    return False
 
 
 def main():
@@ -74,7 +75,8 @@ def main():
         print("Aborted.")
         sys.exit(0)
 
-    delete_resource(version_uri, api_key)
+    if not delete_resource(version_uri, api_key):
+        sys.exit(1)
 
     print("\nDone.")
 

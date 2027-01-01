@@ -64,8 +64,9 @@ def delete_resource(uri, api_key):
 
     if response.status_code in (200, 204):
         print("✅ Deleted successfully")
-    else:
-        print(f"❌ Failed to delete {uri} — {response.status_code}: {response.text}")
+        return True
+    print(f"❌ Failed to delete {uri} — {response.status_code}: {response.text}")
+    return False
 
 
 def main():
@@ -83,18 +84,21 @@ def main():
     print(f"\n📦 Fetching all versions in group '{group}'...")
     versions = get_versions(user, group)
     for version_uri in versions:
-        delete_resource(version_uri, api_key)
+        if not delete_resource(version_uri, api_key):
+            sys.exit(1)
 
     # Fetch and delete all artifacts
     print(f"\n📚 Fetching all artifacts in group '{group}'...")
     artifacts = get_artifacts(user, group)
     for artifact_uri in artifacts:
-        delete_resource(artifact_uri, api_key)
+        if not delete_resource(artifact_uri, api_key):
+            sys.exit(1)
 
     # Finally, delete the group
     print(f"\n🧹 Deleting group '{group}' itself...")
     group_uri = f"{DATABUS_BASE}/{user}/{group}"
-    delete_resource(group_uri, api_key)
+    if not delete_resource(group_uri, api_key):
+        sys.exit(1)
 
     print("\n✅ All deletions completed successfully.")
 
