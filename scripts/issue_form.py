@@ -20,7 +20,8 @@ def parse_issue_fields(body):
         if marker:
             run, rest = marker.groups()
             if fence is None:
-                fence = run
+                if run[0] == "~" or "`" not in rest:
+                    fence = run
             elif run[0] == fence[0] and len(run) >= len(fence) and not rest.strip():
                 fence = None
         elif fence is None and line.startswith("### "):

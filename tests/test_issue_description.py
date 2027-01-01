@@ -78,6 +78,22 @@ class IssueDescriptionTests(unittest.TestCase):
             result = self.run_script("validate_new_kg.py", submission(), directory)
             self.assertIn("KG Metadata Validation Passed", result.stdout)
 
+    def test_inline_backticks_and_fenced_examples_preserve_form_fields(self):
+        for description in (
+            "```example```",
+            "~~~text `example`\n### License\nexample\n~~~",
+            "```text\n### License\nexample\n```",
+        ):
+            with self.subTest(description=description), tempfile.TemporaryDirectory() as directory:
+                body = submission(description)
+                result = self.run_script("validate_new_kg.py", body, directory)
+                self.assertIn("KG Metadata Validation Passed", result.stdout)
+                self.run_script("generate_metadata.py", body, directory)
+                path = Path(directory) / "knowledge-graphs/example-kg/metadata.yaml"
+                metadata = yaml.safe_load(path.read_text())
+                self.assertEqual(metadata["description"], description)
+                self.assertEqual(metadata["license"], "https://example.org/license")
+
     def test_validator_counts_text_after_abstract_heading(self):
         abstract = "Example abstract.\n\n### Details\n\n" + "a" * 300
         with tempfile.TemporaryDirectory() as directory:
