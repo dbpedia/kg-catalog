@@ -7,8 +7,8 @@ description: MLSea-KG publishes machine-learning experiment and resource metadat
   collected from platforms such as Kaggle and OpenML. Its RDF N-Triples releases are
   split into compressed partitions.
 moss-publish: false
-databus-publish: false
-license: https://creativecommons.org/publicdomain/zero/1.0/
+databus-publish: true
+license: https://creativecommons.org/licenses/by/4.0/
 homepage: https://zenodo.org/records/17954333
 domains:
 - Publications, Education & Research
@@ -29,7 +29,7 @@ artifacts:
     title: MLSea-KG Kaggle Part 1 2.0
     abstract: First N-Triples partition of MLSea-KG data sourced from Kaggle.
     description: First N-Triples partition of MLSea-KG data sourced from Kaggle.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/kaggle_1.nt.gz?download=1
       format: nt
@@ -46,7 +46,7 @@ artifacts:
     title: MLSea-KG Kaggle Part 2 2.0
     abstract: Second N-Triples partition of MLSea-KG data sourced from Kaggle.
     description: Second N-Triples partition of MLSea-KG data sourced from Kaggle.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/kaggle_2.nt.gz?download=1
       format: nt
@@ -63,7 +63,7 @@ artifacts:
     title: MLSea-KG OpenML Datasets Part 1 2.0
     abstract: First N-Triples partition of MLSea-KG OpenML dataset records.
     description: First N-Triples partition of MLSea-KG OpenML dataset records.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_datasets_1.nt.gz?download=1
       format: nt
@@ -80,7 +80,7 @@ artifacts:
     title: MLSea-KG OpenML Datasets Part 2 2.0
     abstract: Second N-Triples partition of MLSea-KG OpenML dataset records.
     description: Second N-Triples partition of MLSea-KG OpenML dataset records.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_datasets_2.nt.gz?download=1
       format: nt
@@ -97,7 +97,7 @@ artifacts:
     title: MLSea-KG OpenML Flows Part 1 2.0
     abstract: First N-Triples partition of MLSea-KG OpenML flow records.
     description: First N-Triples partition of MLSea-KG OpenML flow records.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_flows_1.nt.gz?download=1
       format: nt
@@ -118,7 +118,7 @@ artifacts:
       as compressed RDF N-Triples.
     description: Partition 2 of MLSea-KG OpenML implementation and flow metadata,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_flows_2.nt.gz?download=1
       format: nt
@@ -139,7 +139,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 1 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_1.nt.gz?download=1
       format: nt
@@ -160,7 +160,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 2 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_2.nt.gz?download=1
       format: nt
@@ -181,7 +181,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 3 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_3.nt.gz?download=1
       format: nt
@@ -202,7 +202,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 4 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_4.nt.gz?download=1
       format: nt
@@ -223,7 +223,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 5 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_5.nt.gz?download=1
       format: nt
@@ -244,7 +244,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 6 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_6.nt.gz?download=1
       format: nt
@@ -265,7 +265,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 7 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_7.nt.gz?download=1
       format: nt
@@ -286,7 +286,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 8 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_8.nt.gz?download=1
       format: nt
@@ -307,7 +307,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 9 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_9.nt.gz?download=1
       format: nt
@@ -328,7 +328,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 10 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_10.nt.gz?download=1
       format: nt
@@ -349,7 +349,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 11 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_11.nt.gz?download=1
       format: nt
@@ -370,7 +370,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 12 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_12.nt.gz?download=1
       format: nt
@@ -391,7 +391,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 13 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_13.nt.gz?download=1
       format: nt
@@ -412,7 +412,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 14 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_14.nt.gz?download=1
       format: nt
@@ -433,7 +433,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 15 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_15.nt.gz?download=1
       format: nt
@@ -454,7 +454,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 16 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_16.nt.gz?download=1
       format: nt
@@ -475,7 +475,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 17 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_17.nt.gz?download=1
       format: nt
@@ -496,7 +496,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 18 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_18.nt.gz?download=1
       format: nt
@@ -517,7 +517,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 19 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_19.nt.gz?download=1
       format: nt
@@ -538,7 +538,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 20 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_20.nt.gz?download=1
       format: nt
@@ -559,7 +559,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 21 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_21.nt.gz?download=1
       format: nt
@@ -580,7 +580,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 22 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_22.nt.gz?download=1
       format: nt
@@ -601,7 +601,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 23 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_23.nt.gz?download=1
       format: nt
@@ -622,7 +622,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 24 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_24.nt.gz?download=1
       format: nt
@@ -643,7 +643,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 25 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_25.nt.gz?download=1
       format: nt
@@ -664,7 +664,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 26 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_26.nt.gz?download=1
       format: nt
@@ -685,7 +685,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 27 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_27.nt.gz?download=1
       format: nt
@@ -706,7 +706,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 28 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_28.nt.gz?download=1
       format: nt
@@ -727,7 +727,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 29 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_29.nt.gz?download=1
       format: nt
@@ -748,7 +748,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 30 of MLSea-KG OpenML experiment run metadata and results,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_runs_30.nt.gz?download=1
       format: nt
@@ -769,7 +769,7 @@ artifacts:
       as compressed RDF N-Triples.
     description: Partition 1 of MLSea-KG OpenML machine-learning task metadata, distributed
       as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_tasks_1.nt.gz?download=1
       format: nt
@@ -790,7 +790,7 @@ artifacts:
       as compressed RDF N-Triples.
     description: Partition 2 of MLSea-KG OpenML machine-learning task metadata, distributed
       as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/openml_tasks_2.nt.gz?download=1
       format: nt
@@ -811,7 +811,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 1 of MLSea-KG Papers with Code research resource metadata,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/pwc_1.nt.gz?download=1
       format: nt
@@ -832,7 +832,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 2 of MLSea-KG Papers with Code research resource metadata,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/pwc_2.nt.gz?download=1
       format: nt
@@ -853,7 +853,7 @@ artifacts:
       distributed as compressed RDF N-Triples.
     description: Partition 3 of MLSea-KG Papers with Code research resource metadata,
       distributed as compressed RDF N-Triples.
-    license: https://creativecommons.org/publicdomain/zero/1.0/
+    license: https://creativecommons.org/licenses/by/4.0/
     distributions:
     - file: https://zenodo.org/records/17954333/files/pwc_3.nt.gz?download=1
       format: nt
