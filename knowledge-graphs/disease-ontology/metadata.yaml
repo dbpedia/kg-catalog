@@ -1,0 +1,65 @@
+databus-account: knowledge-graph-catalog
+id: disease-ontology
+title: Human Disease Ontology (DOID)
+abstract: The Human Disease Ontology is a standardized ontology of human diseases
+  published in RDF-compatible OWL.
+description: The Human Disease Ontology (DO) classifies human diseases by etiology
+  and provides disease definitions, synonyms and cross-references to other biomedical
+  vocabularies. The primary release file, doid.owl, is an OWL ontology serialized
+  as RDF/XML and maintained in the DiseaseOntology/HumanDiseaseOntology GitHub repository.
+moss-publish: true
+databus-publish: true
+license: https://creativecommons.org/publicdomain/zero/1.0/
+homepage: https://disease-ontology.org/
+domains:
+- Life Sciences & Health
+keywords:
+- human disease
+- disease ontology
+- biomedical ontology
+- OBO Foundry
+- OWL
+- RDF/XML
+artifacts:
+- artifact: doid
+  title: Human Disease Ontology (DOID)
+  abstract: The primary Human Disease Ontology release file, doid.owl.
+  description: The primary Human Disease Ontology release file, doid.owl, an OWL
+    ontology serialized as RDF/XML.
+  versions:
+  - version: current
+    title: Human Disease Ontology (DOID) current
+    abstract: The primary Human Disease Ontology release file, doid.owl.
+    description: The primary Human Disease Ontology release file, doid.owl. The
+      upstream PURL is updated in place with each release. The registered bytes carry
+      OWL version IRI http://purl.obolibrary.org/obo/doid/releases/2026-11-30/doid.owl.
+      The registered bytes are also available as release 2026-11-30 of the Release
+      Archive artifact.
+    license: https://creativecommons.org/publicdomain/zero/1.0/
+    distributions:
+    - file: https://purl.obolibrary.org/obo/doid.owl
+      format: owl
+      status: pending
+      sha256: a42f526a780cbc7dcf3333c3c1e0f1f2c1a18818565a607e29947763c49742bb
+      size: 29165228
+- artifact: doid-releases
+  title: Human Disease Ontology (DOID) Release Archive
+  abstract: Dated Human Disease Ontology doid.owl releases from the publisher's versioned
+    PURLs.
+  description: Publisher-provided dated releases of the primary Human Disease Ontology
+    file, doid.owl, in RDF/XML.
+  versions:
+  - version: '2026-11-30'
+    title: Human Disease Ontology (DOID) release 2026-11-30
+    abstract: Dated Human Disease Ontology doid.owl release 2026-11-30.
+    description: Versioned PURL for OWL version IRI http://purl.obolibrary.org/obo/doid/releases/2026-11-30/doid.owl,
+      resolving to the v2026-11-30 tag of the DiseaseOntology/HumanDiseaseOntology
+      repository. The file matches the size and SHA-256 recorded for the original
+      current registration.
+    license: https://creativecommons.org/publicdomain/zero/1.0/
+    distributions:
+    - file: https://purl.obolibrary.org/obo/doid/releases/2026-11-30/doid.owl
+      format: owl
+      status: pending
+      sha256: a42f526a780cbc7dcf3333c3c1e0f1f2c1a18818565a607e29947763c49742bb
+      size: 29165228
