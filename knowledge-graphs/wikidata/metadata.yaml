@@ -308,6 +308,26 @@ artifacts:
       size: 72349508848
       sha256: abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd
       status: active
+  - version: 2026-12-30
+    title: Wikidata Truthy RDF Dump - Beta
+    abstract: Beta Wikidata truthy RDF dumps containing the best-rank direct statements.
+    description: 'Beta truthy RDF dumps contain the simplified truthy representation
+      of Wikidata, including direct best-rank statements represented using wdt: and
+      wdtn: properties. Qualifiers and references are omitted.'
+    license: https://creativecommons.org/publicdomain/zero/1.0/
+    distributions:
+    - file: https://dumps.wikimedia.org/wikidatawiki/entities/20261230/wikidata-20261230-truthy-BETA.nt.bz2
+      format: nt
+      compression: bz2
+      size: 44063981258
+      sha256: abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd
+      status: pending
+    - file: https://dumps.wikimedia.org/wikidatawiki/entities/20261230/wikidata-20261230-truthy-BETA.nt.gz
+      format: nt
+      compression: gz
+      size: 72508115918
+      sha256: abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd
+      status: pending
 - artifact: lexemes-beta
   title: Wikidata Lexemes RDF Dump - Beta
   abstract: Beta RDF dumps containing Wikidata lexemes and associated linguistic information.
