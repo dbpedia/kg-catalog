@@ -399,6 +399,28 @@ class MonthlyMossExport(unittest.TestCase):
                         exporter.request(PROD + RAW, timeout=5, retries=0)
                 reply.read.assert_not_called()
 
+    def test_direct_kg_export_exit_code_and_manifest_status(self):
+        turtle = f"<{GROUP}> <urn:statement> 1 .".encode()
+        for response, status, exit_code in (
+            ((None, "HTTP 404"), "missing", 1),
+            ((b"", "text/turtle"), "failed", 1),
+            ((turtle, "text/turtle"), "ok", 0),
+        ):
+            with (
+                self.subTest(status=status),
+                tempfile.TemporaryDirectory() as tmp,
+                patch.dict(os.environ, {ENV: "development"}, clear=True),
+                patch.object(sys, "argv", ["fetch_moss_catalog.py", "--output", tmp, "--kg", "example"]),
+                patch.object(exporter, "request", return_value=response),
+            ):
+                result = exporter.main()
+                with (Path(tmp) / "provenance" / "manifest.csv").open(newline="", encoding="utf-8") as file:
+                    row, = csv.DictReader(file)
+                self.assertEqual(row["status"], status)
+                if status == "missing":
+                    self.assertEqual(row["error"], "HTTP 404")
+                self.assertEqual(result, exit_code)
+
     def test_direct_kg_export_refuses_stale_discovery_evidence(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
