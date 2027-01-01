@@ -80,7 +80,7 @@ def update_yaml(new_date, url, size, data):
             "The dblp computer science bibliography is the open indexing service "
             "and knowledge graph of the computer science community. "
             "This version and its metadata have been **automatically retrieved and published** by an automated update process.\n\n"
-            "Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/blob/main/knowledge-graphs/dblp/metadata.yaml"
+            "Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/dblp/metadata.yaml"
         ),
         "license": data['license'],
         "distributions": [
