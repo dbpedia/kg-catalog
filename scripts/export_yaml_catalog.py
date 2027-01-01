@@ -54,7 +54,10 @@ def export(repo, output, make_zip=True, validate=True):
         kg_id = path.parent.name
         raw = path.read_bytes()
         if validate:
-            obj = yaml_lib.safe_load(raw)
+            try:
+                obj = yaml_lib.safe_load(raw)
+            except yaml_lib.YAMLError as e:
+                raise ValueError(f'Invalid YAML in {path}: {e}') from e
             if not isinstance(obj, dict):
                 raise ValueError(f'Not a YAML mapping: {path}')
             if obj.get('id') != kg_id:

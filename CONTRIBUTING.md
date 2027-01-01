@@ -26,8 +26,10 @@ Use this route for existing KG metadata corrections, larger changes, and contrib
 
    ```bash
    python3 -m pip install 'PyYAML>=6,<7'
-   python3 scripts/export_yaml_catalog.py --repo . --output /tmp/kg-catalog-source-check --no-zip
+   python3 -B scripts/check_catalog.py
    ```
+
+   The command works offline, writes only to a temporary directory that it removes afterwards, and exits nonzero with a message naming the file when YAML is malformed or a directory name differs from the `id` in its `metadata.yaml`.
 
 5. Commit your changes and open a pull request against `dbpedia/kg-catalog:main`.
 6. Explain the reason for the change, the KG affected, and whether it should trigger Databus and/or MOSS publication.
