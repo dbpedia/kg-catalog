@@ -1,53 +1,13 @@
 import os
-import re
 from pathlib import Path
 
 import yaml
 
 
-body = os.environ.get("ISSUE_BODY", "")
+from issue_form import parse_issue_fields
 
 
-def normalize_value(value):
-    """
-    Normalize GitHub Issue Form values.
-
-    Converts:
-    - "_No response_" -> None
-    - empty strings -> None
-    """
-
-    if not value:
-        return None
-
-    value = value.strip()
-
-    if value == "_No response_":
-        return None
-
-    if value == "":
-        return None
-
-    return value
-
-
-def get_field(name):
-    """
-    Extract GitHub Issue Form field.
-    """
-
-    pattern = rf"### {re.escape(name)}\s*\n\s*(.*?)(?=\n### |\Z)"
-
-    match = re.search(
-        pattern,
-        body,
-        re.S
-    )
-
-    if match:
-        return normalize_value(match.group(1))
-
-    return None
+fields = parse_issue_fields(os.environ.get("ISSUE_BODY", ""))
 
 
 def clean_yaml(text):
@@ -87,55 +47,55 @@ def clean_yaml(text):
 # Extract fields
 # --------------------------------------------------
 
-kg_id = get_field(
+kg_id = fields.get(
     "KG ID"
 )
 
-title = get_field(
+title = fields.get(
     "KG Title"
 )
 
-abstract = get_field(
+abstract = fields.get(
     "KG Short Abstract"
 )
 
-description = get_field(
+description = fields.get(
     "KG Full Description"
 )
 
-license_url = get_field(
+license_url = fields.get(
     "License"
 )
 
-homepage = get_field(
+homepage = fields.get(
     "KG Homepage"
 )
 
-domain = get_field(
+domain = fields.get(
     "KG Primary Domain"
 )
 
-keywords_text = get_field(
+keywords_text = fields.get(
     "Keywords"
 )
 
-sparql_url = get_field(
+sparql_url = fields.get(
     "SPARQL Endpoint URL"
 )
 
-maintainer_name = get_field(
+maintainer_name = fields.get(
     "KG Maintainer Name"
 )
 
-maintainer_contact = get_field(
+maintainer_contact = fields.get(
     "KG Maintainer Contact"
 )
 
-maintainer_github = get_field(
+maintainer_github = fields.get(
     "KG Maintainer GitHub Username"
 )
 
-artifacts_text = get_field(
+artifacts_text = fields.get(
     "KG Content (Artifacts, Versions and Distributions)"
 )
 

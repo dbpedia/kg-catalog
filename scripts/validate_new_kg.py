@@ -6,30 +6,13 @@ from urllib.parse import urlparse
 import yaml
 
 
-body = os.environ.get("ISSUE_BODY", "")
+from issue_form import parse_issue_fields
+
+
+fields = parse_issue_fields(os.environ.get("ISSUE_BODY", ""))
 
 errors = []
 warnings = []
-
-
-def get_field(name):
-    pattern = rf"### {re.escape(name)}\s*\n\s*(.*?)(?=\n### |\Z)"
-
-    match = re.search(
-        pattern,
-        body,
-        re.S
-    )
-
-    if match:
-        value = match.group(1).strip()
-
-        if value == "_No response_":
-            return None
-
-        return value
-
-    return None
 
 
 def clean_yaml(text):
@@ -105,41 +88,41 @@ def kg_id_exists(kg_id):
 # Extract fields
 # --------------------------------------------------
 
-kg_id = get_field("KG ID")
+kg_id = fields.get("KG ID")
 
-title = get_field(
+title = fields.get(
     "KG Title"
 )
 
-abstract = get_field(
+abstract = fields.get(
     "KG Short Abstract"
 )
 
-description = get_field(
+description = fields.get(
     "KG Full Description"
 )
 
-license_url = get_field(
+license_url = fields.get(
     "License"
 )
 
-homepage = get_field(
+homepage = fields.get(
     "KG Homepage"
 )
 
-domain = get_field(
+domain = fields.get(
     "KG Primary Domain"
 )
 
-keywords = get_field(
+keywords = fields.get(
     "Keywords"
 )
 
-sparql_url = get_field(
+sparql_url = fields.get(
     "SPARQL Endpoint URL"
 )
 
-artifacts_text = get_field(
+artifacts_text = fields.get(
     "KG Content (Artifacts, Versions and Distributions)"
 )
 
