@@ -33,7 +33,15 @@ def run_daily_check():
             log(f"Error reading {metadata_file}: {e}")
             continue
 
-        script_name = metadata.get("check-new-release")
+        if not isinstance(metadata, dict):
+            log(f"Expected a YAML mapping in {kg_name}/metadata.yaml, skipping.")
+            continue
+
+        script_name = metadata.get("check-new-release", "")
+        if not isinstance(script_name, str):
+            log(f"Expected a string for 'check-new-release' in {kg_name}, skipping.")
+            continue
+
         if not script_name:
             log(f"No 'check-new-release' script for {kg_name}, skipping.")
             continue
