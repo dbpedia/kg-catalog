@@ -3,10 +3,10 @@ id: orkg
 title: ORKG
 abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a KG\
   \ enabling querying, comparison, and reuse of scientific information.\n\n Found\
-  \ an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+  \ an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
 description: "The Open Research Knowledge Graph provides scholarly knowledge as a\
   \ KG enabling querying, comparison, and reuse of scientific information.\n\n Found\
-  \ an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+  \ an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
 databus-publish: false
 moss-publish: false
 license: https://creativecommons.org/publicdomain/zero/1.0/rdf
@@ -34,19 +34,19 @@ artifacts:
   title: ORKG Daily dump
   abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a KG\
     \ enabling querying, comparison, and reuse of scientific information.\n\n\n Found\
-    \ an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+    \ an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
   description: "The Open Research Knowledge Graph provides scholarly knowledge as\
     \ a KG enabling querying, comparison, and reuse of scientific information.\n\n\
-    \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+    \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
   versions:
   - version: 2026.04.17
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260417.gz
@@ -59,10 +59,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260418.gz
@@ -75,10 +75,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260419.gz
@@ -91,10 +91,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260420.gz
@@ -107,10 +107,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260421.gz
@@ -123,10 +123,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260422.gz
@@ -139,10 +139,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260423.gz
@@ -155,10 +155,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260424.gz
@@ -171,10 +171,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260425.gz
@@ -187,10 +187,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260426.gz
@@ -203,10 +203,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260427.gz
@@ -219,10 +219,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260428.gz
@@ -235,10 +235,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260429.gz
@@ -251,10 +251,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260430.gz
@@ -267,10 +267,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260501.gz
@@ -283,10 +283,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260502.gz
@@ -299,10 +299,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260503.gz
@@ -315,10 +315,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260504.gz
@@ -331,10 +331,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260505.gz
@@ -347,10 +347,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260506.gz
@@ -363,10 +363,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260507.gz
@@ -379,10 +379,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260508.gz
@@ -395,10 +395,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260509.gz
@@ -411,10 +411,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260510.gz
@@ -427,10 +427,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260511.gz
@@ -443,10 +443,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260512.gz
@@ -459,10 +459,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260513.gz
@@ -475,10 +475,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260515.gz
@@ -491,10 +491,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260516.gz
@@ -507,10 +507,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260517.gz
@@ -523,10 +523,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260518.gz
@@ -539,10 +539,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260519.gz
@@ -555,10 +555,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260520.gz
@@ -571,10 +571,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260521.gz
@@ -587,10 +587,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260522.gz
@@ -603,10 +603,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260523.gz
@@ -619,10 +619,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260524.gz
@@ -635,10 +635,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260525.gz
@@ -651,10 +651,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260526.gz
@@ -667,10 +667,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260527.gz
@@ -683,10 +683,10 @@ artifacts:
     title: ORKG Daily Dump
     abstract: "The Open Research Knowledge Graph provides scholarly knowledge as a\
       \ KG enabling querying, comparison, and reuse of scientific information.\n\n\
-      \n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     description: "The Open Research Knowledge Graph provides scholarly knowledge as\
       \ a KG enabling querying, comparison, and reuse of scientific information.\n\
-      \n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/orkg/matadata.yaml"
+      \n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/orkg/metadata.yaml"
     license: https://creativecommons.org/publicdomain/zero/1.0/rdf
     distributions:
     - file: https://orkg.org/files/rdf-dumps/rdf-export-orkg.nt-20260528.gz

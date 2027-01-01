@@ -3,10 +3,10 @@ id: yago
 title: YAGO
 abstract: "YAGO is a high-quality knowledge graph based on Wikidata. It uses human-readable\
   \ IDs, schema.org classes & properties, a curated Wikidata taxonomy, and SHACL constraints\
-  \ for clean data.\n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/yago/matadata.yaml"
+  \ for clean data.\n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/yago/metadata.yaml"
 description: "YAGO is a high-quality knowledge graph based on Wikidata. It uses human-readable\
   \ IDs, schema.org classes & properties, a curated Wikidata taxonomy, and SHACL constraints\
-  \ for clean data.\n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/yago/matadata.yaml"
+  \ for clean data.\n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/yago/metadata.yaml"
 databus-publish: false
 moss-publish: false
 license: https://creativecommons.org/licenses/by-sa/3.0/rdf
@@ -33,10 +33,10 @@ artifacts:
   title: YAGO Full
   abstract: "The complete YAGO Knowledge Graph, containing millions of entities, facts,\
     \ and semantic relationships, suitable for large-scale reasoning and knowledge-driven\
-    \ applications.\n\n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/yago/matadata.yaml"
+    \ applications.\n\n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/yago/metadata.yaml"
   description: "The complete YAGO Knowledge Graph, containing millions of entities,\
     \ facts, and semantic relationships, suitable for large-scale reasoning and knowledge-driven\
-    \ applications.\n\n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/yago/matadata.yaml"
+    \ applications.\n\n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/yago/metadata.yaml"
   versions:
   - version: 4.5.0.2
     title: YAGO Full
@@ -53,7 +53,7 @@ artifacts:
       \ clean, and allow for logical reasoning on YAGO. YAGO is thus a simplified,\
       \ cleaned, and \u201Creasonable\u201D version of Wikidata. It contains 49 million\
       \ entities and 109 million facts. See above for getting started!\n\n Found an\
-      \ issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/yago/matadata.yaml"
+      \ issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/yago/metadata.yaml"
     license: https://creativecommons.org/licenses/by-sa/3.0/rdf
     distributions:
     - file: https://yago-knowledge.org/data/yago4.5/yago-4.5.0.2.zip
@@ -66,10 +66,10 @@ artifacts:
   title: YAGO Tiny
   abstract: "A lightweight version of the YAGO Knowledge Graph, offering a small,\
     \ manageable dataset of key entities and relationships for quick experiments and\
-    \ testing.\n\n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/yago/matadata.yaml"
+    \ testing.\n\n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/yago/metadata.yaml"
   description: "A lightweight version of the YAGO Knowledge Graph, offering a small,\
     \ manageable dataset of key entities and relationships for quick experiments and\
-    \ testing.\n\n\n Found an issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/yago/matadata.yaml"
+    \ testing.\n\n\n Found an issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/yago/metadata.yaml"
   versions:
   - version: 4.5.0.2
     title: YAGO Tiny
@@ -86,7 +86,7 @@ artifacts:
       \ clean, and allow for logical reasoning on YAGO. YAGO is thus a simplified,\
       \ cleaned, and \u201Creasonable\u201D version of Wikidata. It contains 49 million\
       \ entities and 109 million facts. See above for getting started!\n\n Found an\
-      \ issue? Update metadata: https://github.com/m1ci/lod-next-gen/knowledge-graphs/yago/matadata.yaml"
+      \ issue? Update metadata: https://github.com/dbpedia/kg-catalog/blob/main/knowledge-graphs/yago/metadata.yaml"
     license: https://creativecommons.org/licenses/by-sa/3.0/rdf
     distributions:
     - file: https://yago-knowledge.org/data/yago4.5/yago-4.5.0.2-tiny.zip
