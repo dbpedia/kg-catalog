@@ -24,7 +24,7 @@ GitHub scheduling is best effort: actual execution can be delayed.
 
 **Review:** A maintainer reviews the generated PR. The workflow does **not** automatically merge it.
 
-**Important:** `validate-new-kg.yml` only reacts to matching **Issue events**, not arbitrary `pull_request` events. Direct YAML pull requests are not currently validated by a dedicated CI workflow. Also, `validate_new_kg.py` checks ID collisions under `kgs/<id>/metadata.yaml`, while catalog files actually live under `knowledge-graphs/<id>/metadata.yaml`; this should be corrected before relying on duplicate detection.
+**Important:** `validate-new-kg.yml` only reacts to matching **Issue events**, not arbitrary `pull_request` events. Direct YAML pull requests are not currently validated by a dedicated CI workflow. `validate_new_kg.py` resolves existing IDs under `knowledge-graphs/<id>/metadata.yaml`, and `generate_metadata.py` refuses to overwrite an existing metadata file.
 
 ## 2. URL checks and external publication
 
