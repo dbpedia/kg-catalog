@@ -1,0 +1,42 @@
+databus-account: knowledge-graph-catalog
+id: dblp
+title: dblp Computer Science Bibliography
+abstract: dblp is an open bibliographic knowledge graph for computer science, providing curated metadata on journals, proceedings, monographs, authors, and venues. RDF dumps are updated daily and archived as monthly releases.
+homepage: https://drops.dagstuhl.de/entities/collection/dblp
+license: https://creativecommons.org/publicdomain/zero/1.0/
+domains:
+  - Publications, Education & Research
+keywords:
+  - dblp
+  - computer science
+  - bibliography
+  - knowledge graph
+  - scholarly data
+  - rdf
+moss-publish: false
+databus-publish: false
+sparql:
+  - name: dblp SPARQL Query Service
+    url: https://sparql.dblp.org/sparql
+    ui: https://sparql.dblp.org/
+artifacts:
+  - artifact: rdf-dump
+    title: dblp RDF Dump
+    abstract: Daily updated RDF dumps of the dblp knowledge graph.
+    versions:
+      - version: current
+        title: Daily updated RDF dumps
+        license: https://creativecommons.org/publicdomain/zero/1.0/
+        distributions:
+          - file: https://dblp.org/rdf/dblp.ttl.gz
+            format: ttl
+            compression: gz
+            status: pending
+          - file: https://dblp.org/rdf/dblp.rdf.gz
+            format: rdf
+            compression: gz
+            status: pending
+          - file: https://dblp.org/rdf/dblp.nt.gz
+            format: nt
+            compression: gz
+            status: pending

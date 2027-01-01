@@ -1,0 +1,18 @@
+databus-account: knowledge-graph-catalog
+id: caligraph
+title: CaLiGraph
+abstract: CaLiGraph is a large-scale cross-domain knowledge graph automatically constructed from Wikipedia categories and list pages, featuring a rich ontology with OWL class restrictions.
+description: CaLiGraph is a knowledge graph built from Wikipedia categories and list pages, using DBpedia as a backbone. It provides a large taxonomy with expressive class descriptions via OWL restrictions and covers millions of entities.
+license: https://creativecommons.org/licenses/by/4.0/
+homepage: https://github.com/nheist/CaLiGraph
+domains:
+  - Cross-domain
+keywords:
+  - knowledge graph
+  - wikipedia
+  - ontology
+  - rdf
+  - dbpedia
+  - taxonomy
+moss-publish: false
+databus-publish: false

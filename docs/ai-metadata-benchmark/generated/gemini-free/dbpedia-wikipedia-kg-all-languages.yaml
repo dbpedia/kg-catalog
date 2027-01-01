@@ -1,0 +1,16 @@
+databus-account: knowledge-graph-catalog
+id: dbpedia-wikipedia-kg-all-languages
+title: DBpedia Wikipedia KG (All Languages)
+abstract: DBpedia Knowledge Graph encompassing cleaned data from Wikipedia in all languages and Wikidata, with over 228 million entities on the Web.
+description: Linked Open Data knowledge graph maintained with the DBpedia community and DBpedia Association, encompassing cleaned data from Wikipedia in all languages and Wikidata, alongside ontology, Databus, and linking resources.
+homepage: https://dbpedia.org
+domains:
+  - Cross-domain
+keywords:
+  - dbpedia
+  - wikipedia
+  - wikidata
+  - knowledge graph
+  - linked open data
+moss-publish: false
+databus-publish: false

@@ -1,0 +1,14 @@
+databus-account: knowledge-graph-catalog
+id: eobs-kg
+title: EOBS Knowledge Graph
+homepage: https://doi.org/10.34740/kaggle/ds/10081642
+domains:
+  - Geography & Environment
+keywords:
+  - climate observations
+  - Europe
+  - E-OBS
+  - RDF
+  - knowledge graph
+moss-publish: false
+databus-publish: false

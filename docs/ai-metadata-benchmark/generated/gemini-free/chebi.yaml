@@ -1,0 +1,16 @@
+databus-account: knowledge-graph-catalog
+id: chebi
+title: ChEBI - Chemical Entities of Biological Interest
+abstract: An open-access, manually curated database and ontology of chemical entities from EMBL-EBI.
+description: ChEBI (Chemical Entities of Biological Interest) is an open-access database and ontology of chemical entities covering naturally occurring molecules and synthetic compounds used to intervene in the processes of living organisms, with ontological classification and cross-references.
+homepage: https://www.ebi.ac.uk/chebi/
+domains:
+  - Life Sciences & Health
+keywords:
+  - chemical entities
+  - ontology
+  - database
+  - chemistry
+  - biology
+moss-publish: false
+databus-publish: false

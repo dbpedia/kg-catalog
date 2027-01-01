@@ -1,0 +1,19 @@
+databus-account: knowledge-graph-catalog
+id: dbpedia-wikipedia-kg-all-languages
+title: DBpedia Knowledge Graph (All Languages)
+abstract: DBpedia extracts structured content from Wikimedia projects into a multilingual open knowledge graph, available as Linked Data and queryable via SPARQL.
+homepage: https://dbpedia.org
+domains:
+  - Cross-domain
+keywords:
+  - linked data
+  - knowledge graph
+  - wikipedia
+  - multilingual
+  - rdf
+  - sparql
+moss-publish: false
+databus-publish: false
+sparql:
+  - name: main
+    url: http://dbpedia.org/sparql

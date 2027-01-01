@@ -1,0 +1,16 @@
+databus-account: knowledge-graph-catalog
+id: chebi
+title: ChEBI
+abstract: ChEBI is an open-access database and ontology of chemical entities, providing manually curated data on small molecules, their structures, names, roles, and biological relationships.
+homepage: https://www.ebi.ac.uk/chebi/
+license: https://creativecommons.org/licenses/by/4.0/
+domains:
+  - Life Sciences & Health
+keywords:
+  - chemical ontology
+  - small molecules
+  - cheminformatics
+  - biological interest
+  - chemical entities
+moss-publish: false
+databus-publish: false
