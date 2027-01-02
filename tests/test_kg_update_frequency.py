@@ -34,6 +34,32 @@ class UpdateFrequencyTests(unittest.TestCase):
             self.assertEqual(frequency.get_updates_last_180_days(str(kg)), 3)
             self.assertEqual(frequency.get_updates_last_180_days(str(kg) + "-empty"), 0)
 
+    def test_rejects_missing_or_invalid_aggregate(self):
+        invalid = [[], None, {}, [{}, {}], [{}],
+                   [{"updatesLast180Days": {"value": "-1"}}],
+                   [{"updatesLast180Days": {"value": "1.5"}}],
+                   [{"updatesLast180Days": {"value": "invalid"}}],
+                   [{"updatesLast180Days": {"value": True}}]]
+        for bindings in invalid:
+            with self.subTest(bindings=bindings), patch.object(
+                frequency, "sparql", return_value={"results": {"bindings": bindings}}
+            ):
+                with self.assertRaises(ValueError):
+                    frequency.get_updates_last_180_days(frequency.KG_CATALOG + "/example")
+
+    def test_missing_count_does_not_publish_or_stop_other_groups(self):
+        first = frequency.KG_CATALOG + "/first"
+        second = frequency.KG_CATALOG + "/second"
+        responses = [{"results": {"bindings": []}},
+                     {"results": {"bindings": [{"updatesLast180Days": {"value": "0"}}]}}]
+        with patch.object(frequency, "moss_origin", return_value="https://example.org"), \
+                patch.object(frequency, "get_kgs", return_value=[first, second]), \
+                patch.object(frequency, "sparql", side_effect=responses), \
+                patch.object(frequency, "publish_frequency") as publish:
+            with self.assertRaisesRegex(SystemExit, "failed for 1 groups"):
+                frequency.main()
+            publish.assert_called_once_with(second, 0, endpoint="https://example.org")
+
 
 if __name__ == "__main__":
     unittest.main()
