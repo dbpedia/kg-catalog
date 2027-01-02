@@ -64,11 +64,12 @@ def term(row, field, kind):
 
 
 def version_key(label):
-    match = re.fullmatch(r"(\d{4})([-.])(\d{2})(?:\2(\d{2}))?", label)
+    match = re.fullmatch(r"(\d{4})([-.])(\d{2})(?:\2(\d{2})(?:\.(\d+)\.(\d+)\.(\d+))?)?", label)
     if match:
-        year, _, month, day = match.groups()
+        year, _, month, day, *suffix = match.groups()
         date(int(year), int(month), int(day or 1))
-        return ("day" if day else "month"), (int(year), int(month), int(day or 1))
+        return ("day" if day else "month"), (int(year), int(month), int(day or 1),
+                                                *(int(part) for part in suffix if part is not None))
     if re.fullmatch(r"v?[0-9]+(?:\.[0-9]+)*", label):
         parts = list(map(int, label.lstrip("v").split(".")))
         while len(parts) > 1 and parts[-1] == 0:

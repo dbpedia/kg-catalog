@@ -25,7 +25,9 @@ class RegisteredSizes(unittest.TestCase):
         for labels, expected in [
             (["4.5.0.2", "4.6"], "4.6"), (["v9", "v10"], "v10"),
             (["2026-11-01", "2026.10.10"], "2026-11-01"),
-            (["2025-12", "2026-01"], "2026-01"), (["rolling"], "rolling"),
+            (["2025-12", "2026-01"], "2026-01"),
+            (["2026.12.24", "2026.12.24.1.2.3", "2026.12.24.1.10.0"], "2026.12.24.1.10.0"),
+            (["2026.12.24.1.10.0", "2026.12.25"], "2026.12.25"), (["rolling"], "rolling"),
             (["current"], "current"),
         ]:
             self.assertEqual(sizes.latest("artifact", {v: v for v in labels}), expected)
