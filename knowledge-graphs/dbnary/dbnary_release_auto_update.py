@@ -113,7 +113,7 @@ def get_available_versions(prefix):
     """
 
     response = requests.get(
-        BASE_URL
+        BASE_URL, timeout=20
     )
 
     response.raise_for_status()
@@ -156,18 +156,17 @@ def get_available_versions(prefix):
         try:
             head = requests.head(
                 url,
+                allow_redirects=True,
                 timeout=20
             )
 
-            size = int(
-                head.headers.get(
-                    "Content-Length",
-                    0
-                )
-            )
+            head.raise_for_status()
+            size = int(head.headers.get("Content-Length", 0)) if head.status_code == 200 else None
+            if size is not None and size <= 0:
+                size = None
 
-        except Exception:
-            size = 0
+        except (requests.RequestException, ValueError):
+            size = None
 
 
         releases.append(
