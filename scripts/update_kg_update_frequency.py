@@ -1,3 +1,5 @@
+import re
+
 import requests
 from rdflib import URIRef, Literal
 from moss_entry import MOSS, read_entry, save_entry
@@ -61,26 +63,30 @@ PREFIX databus: <https://dataid.dbpedia.org/databus#>
 PREFIX dct: <http://purl.org/dc/terms/>
 PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 
-SELECT (COUNT(DISTINCT ?versionNum) AS ?updatesLast180Days)
+SELECT (COUNT(DISTINCT ?version) AS ?updatesLast180Days)
 WHERE {{
 
   ?version databus:group <{kg}> ;
-           dct:hasVersion ?versionNum ;
            dct:issued ?issued .
 
-  FILTER(?issued >= NOW() - "P180D"^^xsd:dayTimeDuration)
+  FILTER(?issued >= NOW() - "P180D"^^xsd:dayTimeDuration && ?issued <= NOW())
 
 }}
 """
 
     result = sparql(query)
 
-    bindings = result["results"]["bindings"]
+    try:
+        bindings = result["results"]["bindings"]
+        if not isinstance(bindings, list) or len(bindings) != 1:
+            raise ValueError("Expected exactly one release count")
+        value = bindings[0]["updatesLast180Days"]["value"]
+    except (KeyError, TypeError) as error:
+        raise ValueError("Malformed release count response") from error
 
-    if not bindings:
-        return 0
-
-    return int(bindings[0]["updatesLast180Days"]["value"])
+    if not isinstance(value, str) or not re.fullmatch(r"\+?[0-9]+", value):
+        raise ValueError("Invalid release count")
+    return int(value)
 
 
 def publish_frequency(kg, updates, *, endpoint=None):
