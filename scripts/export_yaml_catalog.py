@@ -18,6 +18,10 @@ from datetime import datetime, timezone
 
 LOG = logging.getLogger('yaml-export')
 
+
+def _is_within(path, directory):
+    return path == directory or directory in path.parents
+
 def git_revision(repo):
     try:
         return subprocess.check_output(['git', '-C', str(repo), 'rev-parse', 'HEAD'], stderr=subprocess.DEVNULL, text=True).strip()
@@ -25,14 +29,16 @@ def git_revision(repo):
         return None
 
 def export(repo, output, make_zip=True, validate=True):
+    repo = repo.resolve()
+    output = output.resolve()
     source = repo / 'knowledge-graphs'
     if not source.is_dir():
         raise ValueError(f'No knowledge-graphs directory at {source}')
     files = sorted(source.glob('*/metadata.yaml'))
     if not files:
         raise ValueError(f'No metadata.yaml files found beneath {source}')
-    if output.resolve() == repo.resolve() or output.resolve() == source.resolve():
-        raise ValueError('Output must not overwrite repository or knowledge-graphs directory')
+    if _is_within(output, source.resolve()) or _is_within(repo, output):
+        raise ValueError('Output must not be inside knowledge-graphs or contain the repository')
     yaml_lib = None
     if validate:
         try:
