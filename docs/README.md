@@ -6,6 +6,7 @@ This directory explains how the complete KG Catalog works across multiple reposi
 | --- | --- | --- |
 | [Architecture](architecture.md) | All readers | System boundaries, components, data flow, ownership |
 | [Metadata model](metadata-model.md) | Contributors, developers | YAML hierarchy, fields, [eight classification domains](metadata-model.md#supported-domains), publication flags |
+| [NFDI registry import](nfdi-registry.md) | Contributors | Review and stage registry candidates |
 | [Automation](automation.md) | Developers, maintainers | All six GitHub Actions workflows and their triggers |
 | [Releases](releases.md) | Researchers, maintainers | Monthly metadata snapshots and release assets |
 | [Operations](operations.md) | Maintainers | Credentials, checks, monitoring, failures, recovery |
